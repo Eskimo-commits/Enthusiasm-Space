@@ -2,8 +2,9 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Зоряна Імперія — тактичний термінал</title>
+<title>Enthusiasm Space — тактичний термінал</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 body{background:#050811;color:#cbd5e1;font-family:'IBM Plex Sans Condensed',system-ui,sans-serif}
@@ -125,40 +126,40 @@ const GAME_CONFIG={
  {n:"Вітрогенераторний масив",c:"E",i:0.16,w:11,r:0,imageUrl:""},
  {n:"Торговий пост",c:"C",i:0.22,w:10,r:0,imageUrl:""},
  {n:"Складський термінал",c:"C",i:0.2,w:11,r:0,imageUrl:""},
- {n:"Казарми гарнізону",c:"D",i:0.04,w:30,r:0,imageUrl:""},
- {n:"Зенітна вежа",c:"D",i:0.04,w:33,r:0,imageUrl:""},
+ {n:"Казарми гарнізону",c:"D",i:0.04,w:540,r:0,imageUrl:""},
+ {n:"Зенітна вежа",c:"D",i:0.04,w:594,r:0,imageUrl:""},
  {n:"Глибинний бур",c:"M",i:0.34,w:16,r:1,imageUrl:""},
  {n:"Газозбірник",c:"M",i:0.31,w:18,r:1,imageUrl:""},
  {n:"Геотермальна станція",c:"E",i:0.32,w:16,r:1,imageUrl:""},
  {n:"Припливна електростанція",c:"E",i:0.29,w:18,r:1,imageUrl:""},
  {n:"Торговий порт",c:"C",i:0.38,w:16,r:1,imageUrl:""},
  {n:"Логістичний хаб",c:"C",i:0.34,w:18,r:1,imageUrl:""},
- {n:"Щитовий генератор",c:"D",i:0.08,w:50,r:1,imageUrl:""},
- {n:"Бункерний комплекс",c:"D",i:0.07,w:55,r:1,imageUrl:""},
+ {n:"Щитовий генератор",c:"D",i:0.08,w:900,r:1,imageUrl:""},
+ {n:"Бункерний комплекс",c:"D",i:0.07,w:990,r:1,imageUrl:""},
  {n:"Переробний завод",c:"M",i:0.56,w:28,r:2,imageUrl:""},
  {n:"Орбітальний траулер астероїдів",c:"M",i:0.5,w:31,r:2,imageUrl:""},
  {n:"Термоядерний реактор",c:"E",i:0.54,w:28,r:2,imageUrl:""},
  {n:"Орбітальне дзеркало",c:"E",i:0.49,w:31,r:2,imageUrl:""},
  {n:"Курортний купол",c:"C",i:0.62,w:28,r:2,imageUrl:""},
  {n:"Корпоративний офіс",c:"C",i:0.56,w:31,r:2,imageUrl:""},
- {n:"Ракетна батарея",c:"D",i:0.12,w:85,r:2,imageUrl:""},
- {n:"Іонна гармата",c:"D",i:0.11,w:94,r:2,imageUrl:""},
+ {n:"Ракетна батарея",c:"D",i:0.12,w:1530,r:2,imageUrl:""},
+ {n:"Іонна гармата",c:"D",i:0.11,w:1692,r:2,imageUrl:""},
  {n:"Плазмовий екстрактор",c:"M",i:0.92,w:45,r:3,imageUrl:""},
  {n:"Магнітосферний колектор",c:"E",i:0.9,w:45,r:3,imageUrl:""},
  {n:"Банк секторів",c:"C",i:1,w:45,r:3,imageUrl:""},
- {n:"Орбітальна фортеця",c:"D",i:0.2,w:140,r:3,imageUrl:""},
+ {n:"Орбітальна фортеця",c:"D",i:0.2,w:2520,r:3,imageUrl:""},
  {n:"Квантовий дезінтегратор породи",c:"M",i:1.5,w:75,r:4,imageUrl:""},
  {n:"Реактор нульової точки",c:"E",i:1.46,w:75,r:4,imageUrl:""},
  {n:"Галактична біржа",c:"C",i:1.6,w:75,r:4,imageUrl:""},
- {n:"Планетарна цитадель",c:"D",i:0.32,w:230,r:4,imageUrl:""},
+ {n:"Планетарна цитадель",c:"D",i:0.32,w:4140,r:4,imageUrl:""},
  {n:"Гравітаційний розщеплювач ядра",c:"M",i:2.4,w:120,r:5,imageUrl:""},
  {n:"Колектор антиматерії",c:"E",i:2.4,w:120,r:5,imageUrl:""},
  {n:"Монополія Предтеч",c:"C",i:2.6,w:120,r:5,imageUrl:""},
- {n:"Генератор планетарного щита",c:"D",i:0.5,w:380,r:5,imageUrl:""},
+ {n:"Генератор планетарного щита",c:"D",i:0.5,w:6840,r:5,imageUrl:""},
  {n:"Зоряний перетворювач матерії",c:"M",i:4.4,w:220,r:6,imageUrl:""},
  {n:"Сфера Дайсона",c:"E",i:4.2,w:220,r:6,imageUrl:""},
  {n:"Нексус Вільних Світів",c:"C",i:4.8,w:220,r:6,imageUrl:""},
- {n:"Бастіон Вічності",c:"D",i:0.8,w:700,r:6,imageUrl:""}],
+ {n:"Бастіон Вічності",c:"D",i:0.8,w:12600,r:6,imageUrl:""}],
  // Кораблі: r — фіксована рідкість (0..6), w — сила; m,s,d — слоти (лише капітальні кораблі, r≥4)
  s:[
  {n:"Скаут",r:0,w:10,imageUrl:""},
@@ -678,7 +679,7 @@ function chatPush(i,text,at=Date.now()){S.globalChat.push({i,text,at,prem:i<0?pr
 const aiSpeaker=()=>{const on=S.ai.map((p,i)=>i).filter(online);return on.length?rnd(on):randomFoe()};
 function chatTick(){const now=Date.now();if(!S.globalChat.length){for(let k=5;k>0;k--)chatPush(aiSpeaker(),rnd(LINES),now-k*9e4);S.chatUnread=0}
  if(!S.chatAt)S.chatAt=now+3e4;if(now<S.chatAt)return;S.chatAt=now+6e4+Math.random()*6e4;chatPush(aiSpeaker(),rnd(LINES))}
-const chatHtml=()=>S.globalChat.map(x=>bubble({me:x.i<0,text:x.text,at:x.at},`<p class="text-xs font-bold">${x.prem?'<span class="rounded bg-amber-400 text-slate-950 px-1 mr-1">👑 PREM</span>':""}${x.i<0?'<span class="text-sky-300">Ваша імперія</span>':`<button type="button" class="text-indigo-300 hover:underline" onclick="playerCard(${x.i},'openChat()')">${foeName(x.i)}</button>`}</p>`)).join("");
+const chatHtml=()=>S.globalChat.map(x=>bubble({me:x.i<0,text:x.text,at:x.at},`<p class="text-xs font-bold">${x.prem?'<span class="rounded bg-amber-400 text-slate-950 px-1 mr-1">👑 PREM</span>':""}${x.i<0?'<span class="text-sky-300">Ваша імперія</span>':`<button type="button" class="text-indigo-300 hover:underline" onclick="playerCard(${x.i},'openChat()')">${x.customName ? esc(x.customName) : foeName(x.i)}</button>`}</p>`)).join("");
 function openChat(){chatTick();S.chatUnread=0;mailShell(`<div class="flex justify-between items-center"><h2 class="text-xl font-bold text-slate-100">Загальний галактичний чат</h2>${btn("✕","hide()")}</div><div id="chatlist" class="overflow-y-auto min-h-0 flex-1 space-y-2 text-sm"></div>`,composer("chatin","sendChat()"));modalKind="chat";fillList(chatHtml());pvpTop();save()}
 function sendChat(){const el=$("chatin"),text=(el.value||"").trim();if(!text)return;el.value="";chatPush(-1,text);save()}
 function scan(i){if(S.credits<C.pvp.scanCost)return;S.credits-=C.pvp.scanCost;foe(i).scanned=Date.now();
@@ -1075,5 +1076,210 @@ addEventListener("beforeunload",save);
 document.addEventListener("visibilitychange",visibility);
 if(document.hidden)visibility();
 </script>
+<div id="authModal" class="fixed inset-0 z-50 hidden place-items-center bg-black/85 backdrop-blur-md p-4">
+  <div class="w-full max-w-md rounded-xl border border-sky-500/40 bg-[#0d1424] p-6 shadow-2xl space-y-4">
+    <div class="text-center">
+      <h2 class="text-2xl font-bold text-slate-100">Enthusiasm Space</h2>
+      <p class="text-xs text-slate-400 mt-1">Авторизація командного терміналу</p>
+    </div>
+    <div class="grid grid-cols-2 gap-1 rounded-lg bg-[#0b1120] p-1 border border-slate-700">
+      <button type="button" id="tabLogin" onclick="setAuthMode('login')" class="rounded-md py-1.5 text-sm font-bold bg-sky-600 text-white">Вхід</button>
+      <button type="button" id="tabReg" onclick="setAuthMode('reg')" class="rounded-md py-1.5 text-sm font-bold text-slate-400">Реєстрація</button>
+    </div>
+    <form id="authForm" onsubmit="submitAuth(event)" class="space-y-3">
+      <div id="empireField" class="hidden">
+        <label class="block text-xs text-slate-400 mb-1">Назва Імперії (унікальний нік)</label>
+        <input id="authEmpire" type="text" minlength="3" maxlength="24" placeholder="Наприклад: Нова Терра" class="w-full rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2 text-slate-100">
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Email</label>
+        <input id="authEmail" type="email" required placeholder="commander@galaxy.ua" class="w-full rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2 text-slate-100">
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Пароль (мін. 6 символів)</label>
+        <input id="authPass" type="password" required minlength="6" placeholder="••••••••" class="w-full rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2 text-slate-100">
+      </div>
+      <p id="authErr" class="text-xs text-rose-400 hidden"></p>
+      <button type="submit" id="authBtn" class="w-full rounded-lg py-2.5 font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-500/25">Увійти в гру</button>
+    </form>
+    <div class="relative flex items-center py-1"><div class="flex-grow border-t border-slate-700"></div><span class="mx-2 text-xs text-slate-500">або</span><div class="flex-grow border-t border-slate-700"></div></div>
+    <button type="button" onclick="loginGoogle()" class="w-full flex items-center justify-center gap-2 rounded-lg border border-slate-600 bg-[#0b1120] hover:bg-slate-800 py-2.5 text-sm font-semibold text-slate-100">
+      <span>🌐</span> Увійти через Google
+    </button>
+    <button type="button" onclick="playGuest()" class="w-full text-center text-xs text-slate-400 hover:text-slate-200 underline pt-1">Грати локально без реєстрації (Гість)</button>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://rhtdnlhcuzxrmtsedlto.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_2jEfZEjOXDTfcocwrHnlOQ_Rd9q9WxQ";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let authMode = "login", onlineUser = null, onlineProfile = null, guestMode = localStorage.getItem("star-guest") === "1";
+
+function setAuthMode(m) {
+  authMode = m;
+  $("tabLogin").className = m === "login" ? "rounded-md py-1.5 text-sm font-bold bg-sky-600 text-white" : "rounded-md py-1.5 text-sm font-bold text-slate-400";
+  $("tabReg").className = m === "reg" ? "rounded-md py-1.5 text-sm font-bold bg-sky-600 text-white" : "rounded-md py-1.5 text-sm font-bold text-slate-400";
+  $("empireField").classList.toggle("hidden", m !== "reg");
+  $("authBtn").textContent = m === "login" ? "Увійти в гру" : "Створити Імперію";
+  $("authErr").classList.add("hidden");
+}
+
+function showAuthErr(msg) { const e = $("authErr"); e.textContent = msg; e.classList.remove("hidden"); }
+
+async function submitAuth(ev) {
+  ev.preventDefault();
+  const email = $("authEmail").value.trim(), password = $("authPass").value, empire = $("authEmpire").value.trim();
+  $("authErr").classList.add("hidden");
+  if (authMode === "reg") {
+    if (empire.length < 3) return showAuthErr("Введіть назву Імперії (від 3 символів)");
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { empire_name: empire } } });
+    if (error) return showAuthErr(error.message);
+    if (data.user) await ensureProfile(data.user, empire);
+  } else {
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return showAuthErr("Невірний email або пароль");
+  }
+}
+
+async function loginGoogle() {
+  const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+  if (error) showAuthErr(error.message);
+}
+
+function playGuest() {
+  guestMode = true;
+  localStorage.setItem("star-guest", "1");
+  $("authModal").style.display = "none";
+}
+
+async function logoutOnline() {
+  await cloudSave();
+  await sb.auth.signOut();
+  localStorage.removeItem("star-guest");
+  location.reload();
+}
+
+async function ensureProfile(user, customName) {
+  let { data: prof } = await sb.from("profiles").select("*").eq("id", user.id).single();
+  if (!prof) {
+    const fallbackName = customName || user.user_metadata?.empire_name || user.user_metadata?.full_name || ("Імперія-" + user.id.slice(0, 5));
+    fresh();
+    const { data: created, error } = await sb.from("profiles").insert({
+      id: user.id,
+      email: user.email,
+      empire_name: fallbackName,
+      power: power(),
+      pvp_glory: S.glory || 0,
+      is_premium: prem(),
+      game_state: S
+    }).select().single();
+    if (error) return showAuthErr("Ця назва Імперії вже зайнята або помилка профілю: " + error.message);
+    prof = created;
+  }
+  onlineUser = user;
+  onlineProfile = prof;
+  if (prof.game_state && prof.game_state.id) {
+    S = prof.game_state;
+    pvpInit();
+    const away = Math.max(0, Math.floor((Date.now() - (S.time || Date.now())) / 1000));
+    if (away > 60) comeBack(away); else advance(away);
+  }
+  $("authModal").style.display = "none";
+  render();
+  subscribeRealtime();
+}
+
+async function cloudSave() {
+  if (!onlineUser) return;
+  S.time = Date.now();
+  await sb.from("profiles").update({
+    power: power(),
+    pvp_glory: S.glory || 0,
+    is_premium: prem(),
+    premium_until: S.premUntil ? new Date(S.premUntil).toISOString() : null,
+    shield_until: S.myShield ? new Date(S.myShield).toISOString() : null,
+    last_seen: new Date().toISOString(),
+    game_state: S
+  }).eq("id", onlineUser.id);
+}
+
+const _origSave = save;
+save = function() { _origSave(); };
+setInterval(() => { if (onlineUser && !document.hidden) cloudSave(); }, 15000);
+
+const _origTop = top_;
+top_ = function() {
+  _origTop();
+  const tb = $("tbtns");
+  if (tb && !$("onlineBadge")) {
+    const badge = document.createElement("span");
+    badge.id = "onlineBadge";
+    badge.className = "inline-flex items-center gap-1.5 ml-2 text-xs text-sky-300";
+    badge.innerHTML = onlineProfile
+      ? `<span>🛰️ <b>${esc(onlineProfile.empire_name)}</b></span><button type="button" class="btn sm !border-rose-500/50 text-rose-300" onclick="logoutOnline()">Вийти</button>`
+      : `<button type="button" class="btn sm !border-sky-500 text-sky-300" onclick="$('authModal').style.display='grid'">Увійти в онлайн</button>`;
+    tb.appendChild(badge);
+  }
+};
+
+const _origSendChat = sendChat;
+sendChat = async function() {
+  if (!onlineProfile) return _origSendChat();
+  const el = $("chatin"), text = (el.value || "").trim();
+  if (!text) return;
+  el.value = "";
+  await sb.from("global_chat").insert({
+    user_id: onlineUser.id,
+    empire_name: onlineProfile.empire_name,
+    is_premium: prem(),
+    message: text
+  });
+};
+
+async function loadCloudChat() {
+  const { data } = await sb.from("global_chat").select("*").order("created_at", { ascending: false }).limit(50);
+  if (!data) return;
+  S.globalChat = data.reverse().map(m => ({
+    i: m.user_id === onlineUser?.id ? -1 : 999,
+    customName: m.empire_name,
+    text: m.message,
+    at: new Date(m.created_at).getTime(),
+    prem: m.is_premium
+  }));
+  if (modalKind === "chat") fillList(chatHtml());
+}
+
+function subscribeRealtime() {
+  loadCloudChat();
+  sb.channel("public:global_chat")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "global_chat" }, payload => {
+      const m = payload.new;
+      S.globalChat.push({
+        i: m.user_id === onlineUser?.id ? -1 : 999,
+        customName: m.empire_name,
+        text: m.message,
+        at: new Date(m.created_at).getTime(),
+        prem: m.is_premium
+      });
+      S.globalChat.splice(0, S.globalChat.length - 50);
+      if (modalKind === "chat") fillList(chatHtml());
+      else if (m.user_id !== onlineUser?.id) { S.chatUnread++; pvpTop(); }
+    })
+    .subscribe();
+}
+
+(async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session?.user) {
+    await ensureProfile(session.user);
+  } else if (!guestMode) {
+    $("authModal").style.display = "grid";
+  }
+  top_();
+})();
+</script>
+
 </body>
 </html>
