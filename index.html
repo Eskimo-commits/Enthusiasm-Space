@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Зоряна Імперія — тактичний термінал</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{background:#050811;color:#cbd5e1;font-family:'IBM Plex Sans Condensed',system-ui,sans-serif}
+.panel{background:rgba(13,20,36,.9);border:1px solid #26344f;border-radius:6px;padding:12px}
+.btn{background:#1e2b45;border:1px solid #3a4b6b;border-radius:4px;padding:4px 10px;font-size:14px}
+.btn:hover{border-color:#7dd3fc}.btn:disabled{opacity:.4;cursor:not-allowed}.on{background:#28406a;border-color:#7dd3fc}
+.art{width:64px;height:64px;flex:none;border:1px solid currentColor;border-radius:4px;display:grid;place-items:center;overflow:hidden;background:#0b1120}
+.art img{width:100%;height:100%;object-fit:cover}
+.spin{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.ico{width:32px;height:32px;border:1px solid currentColor;border-radius:4px;display:grid;place-items:center;overflow:hidden}.ico img{width:100%;height:100%;object-fit:cover}
+.mass td,.mass th{padding:4px 6px}.sm{padding:1px 7px;font-size:12px}
+.pop{animation:pop .35s ease-out both}@keyframes pop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+.crit,.crit *{color:#fde047!important;text-shadow:0 0 10px #f59e0b}
+#space{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:radial-gradient(60% 50% at 12% 18%,rgba(14,165,233,.07),transparent 70%),radial-gradient(55% 55% at 88% 72%,rgba(139,92,246,.06),transparent 70%),radial-gradient(40% 35% at 70% 8%,rgba(139,92,246,.04),transparent 70%),#050811}
+#space::before,#space::after{content:"";position:absolute;inset:0}
+#space::before{background-image:radial-gradient(1px 1px at 23px 37px,rgba(226,232,240,0.55),transparent 100%),radial-gradient(1px 1px at 121px 83px,rgba(226,232,240,0.35),transparent 100%),radial-gradient(1.5px 1.5px at 67px 151px,rgba(226,232,240,0.45),transparent 100%),radial-gradient(1px 1px at 181px 19px,rgba(226,232,240,0.3),transparent 100%),radial-gradient(1px 1px at 143px 171px,rgba(226,232,240,0.5),transparent 100%);background-size:197px 197px}
+#space::after{background-image:radial-gradient(1px 1px at 41px 229px,rgba(148,163,184,0.35),transparent 100%),radial-gradient(1px 1px at 257px 97px,rgba(148,163,184,0.25),transparent 100%),radial-gradient(1px 1px at 311px 283px,rgba(148,163,184,0.4),transparent 100%),radial-gradient(1px 1px at 199px 331px,rgba(148,163,184,0.2),transparent 100%);background-size:353px 353px}
+</style>
+</head>
+<body>
+<div id="space" aria-hidden="true"><svg class="absolute -right-40 -bottom-40 opacity-[0.04]" width="800" height="800" viewBox="0 0 800 800" fill="none" stroke="#7dd3fc" stroke-width="2"><circle cx="400" cy="400" r="90"/><circle cx="400" cy="400" r="170"/><circle cx="400" cy="400" r="250"/><circle cx="400" cy="400" r="330"/><circle cx="400" cy="400" r="398"/><path d="M400 0v800M0 400h800M118 118l564 564M682 118L118 682"/><ellipse cx="400" cy="400" rx="390" ry="150" transform="rotate(-24 400 400)"/></svg></div>
+<header id="top" class="sticky top-0 z-10 border-b border-slate-700 bg-[#0d1424]/90 backdrop-blur-sm px-3 py-2"></header>
+<nav id="nav" class="flex items-stretch gap-3 p-3 max-w-6xl mx-auto"></nav>
+<main id="main" class="px-3 pb-20 max-w-6xl mx-auto"></main>
+<div id="toast" role="status" style="display:none" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 rounded-lg border border-emerald-600 bg-[#151f32] px-4 py-2 text-emerald-300 shadow-xl"></div>
+<button type="button" onclick="openChat()" class="fixed bottom-4 right-4 z-10 flex items-center gap-2 rounded-full border border-indigo-400/60 bg-[#151f32] px-4 py-2 text-sm font-semibold text-indigo-200 shadow-lg shadow-indigo-500/30 hover:bg-indigo-900/60">💬 Загальний чат <span id="v_chat"></span></button>
+<div id="modal" class="fixed inset-0 z-20 hidden place-items-center bg-black/70 p-4"></div>
+<script>
+/* ===================== GAME_CONFIG: редагуйте тут =====================
+   imageUrl: "" — вставте шлях до свого 2D-арту, напр. "art/volcano.png"
+   Категорії будівель: E енергетика, M видобуток, C комерція, D оборона
+   Слоти: M основний (Main), S додатковий (Secondary), D захист (Defense) */
+const GAME_CONFIG={
+ start:{credits:10000,scrap:50,planetLimit:2,fleetPower:5000,fleetPowerPerLevel:2000} /* ліміт сили ескадри: старт + приріст за рівень «Командного штабу флоту» */,
+ rarities:[ // name, колір, множник, нано за продаж
+  ["Звичайний","#94a3b8",1,5],["Незвичайний","#4ade80",1.4,10],["Рідкісний","#38bdf8",2,20],["Епічний","#a855f7",3,40],["Легендарний","#f59e0b",4.5,80],["Міфічний","#f43f5e",7,160],["Реліктовий","#2dd4bf",11,320]],
+ crates:{basic:{name:"Звичайний",price:1000,odds:[55,25,12,5,2.5,.5,0],shipOdds:[72,20,6.2,1.65,.13,.02,0]},plus:{name:"Покращений",price:10000,odds:[15,25,25,18,10,5,2],shipOdds:[25,35,25,13,1.5,.4,.1],sciOdds:[0,30,30,23,10,5,2]}},
+ // 2D-арти контейнерів: шлях відносно index.html; "" = стандартна іконка
+ crateImages:{
+  col_basic:"art/col_basic.png", col_plus:"art/col_plus.png",
+  yard_basic:"art/yard_basic.png", yard_plus:"art/yard_plus.png",
+  arm_basic:"art/arm_basic.png", arm_plus:"art/arm_plus.png",
+  sci_basic:"art/sci_basic.png", sci_plus:"art/sci_plus.png"},
+ epicShipForgeUp:.05, // Кузня: шанс Epic-корабель → Legendary капітальний корабель (для решти переходів 25%)
+ pvp:{energy:5,premEnergy:8,energyHours:2,flight:600,scanCost:200,minPower:5000,minExpMin:60,range:[.7,1.5],shieldHours:4,premShieldHours:8,loot:.2,salvage:.3,winLoss:[.05,.15],loseLoss:[.15,.25],repair:1800,repairCost:10},
+ leagues:[[0,"Новачок"],[5000,"Ветеран"],[25000,"Гранд-адмірал"]], // ранг за Силою Імперії
+ synergy:.1, // бонус моно-сету (секція корабля) та моно-забудови (планета)
+ unlock:{early:15,all:50}, // відкриттів звичайної Колонізації для розблокування
+ planetGuarantee:10, // якщо за стільки звичайних відкриттів Колонізації не випала планета, це відкриття дасть її
+ planetLimitAfter:4, // базовий ліміт планет після завершення дотації
+ // експедиції: тактика, події, глибина, трофейні контейнери, втрати
+ lightShips:["Скаут","Перехоплювач","Стелс-корвет","Носій дронів"],
+ tactic:{lootBonus:.1,riskCut:5,anomalyBonus:.25},
+ event:{minTime:5,at:.4,reward:.3,boxMult:2,risk:8,nano:{1:[20,40],2:[40,80]}},
+ recommended:[0,1000,2500], // рекомендована сила сектору на глибині I
+ depth:{max:5,wins:5,power:2500,mult:1.35,capsule:.25},
+ // Контейнер уламків: шанси при успіху (на 15 хв), приріст за глибину, ваги рідкостей; окремо шанс Скрині Предтеч
+ crateRolls:{power:1000,max:30,fullTime:15}, // вильоти, коротші за fullTime хв, мають пропорційно менше спроб // окремий кидок на кожну 1 000 сили ескадри, від 1 до 30
+ capsule:{chance:[.15,.35,.55],depth:.15,odds:[45,32,17,6,0,0,0],chest:.025,chestDepth:4},
+ events:{1:[["Дрейфуючий конвой","Сенсори засікли покинутий караван серед газових хмар. Його трюми цілі, але довкола помітні свіжі сліди двигунів."],["Кристалічний відгук","Глибоко в туманності пульсує невідомий сигнал. Штурман прокладає курс, та щільність пилу засліпить радари."]],
+  2:[["Розлом Предтеч","Простір попереду розірвано, а крізь тріщину видно стародавню станцію. Гравітація там рве обшивку."],["Мертвий флагман","Уламок чужого левіафана все ще живить свої склади. Автоматика захисту може прокинутися будь-якої миті."]]},
+ ambushLoss:[.45,.3,.18,.1], // шанс знищення масового корабля за рідкістю
+ baseIncome:5, // державна дотація, кр/с; жодні відсоткові бонуси на неї не діють
+ subsidyOpens:100, // дотація діє, доки звичайну Колонізацію відкрито менше стільки разів
+ offlineRate:.5,   // частка доходу, що нараховується під час відсутності
+ colPlanetChance:.2, // шанс планети в контейнері «Колонізація», решта — будівлі
+ maxOfflineReserve:8*3600, // максимум офлайн-резерву, с
+ offlineRecharge:600,      // стільки секунд активної гри повністю відновлюють резерв
+ // Преміум, Скриня Предтеч і Лідери
+ premium:{plans:[[7,250],[30,800]],income:.1,planets:2,fleet:2500,scrap:.1,expeditions:2,reserve:16*3600},
+ chest:{image:"art/precursor_chest.png",price:100,ten:900,leaderChance:.3,odds:[0,0,0,55,30,12,3]},
+ crystalBank:[100,500,2500], anomalyCrystals:{chance:.015,minPower:5000,min:5,max:20},
+ cost:{minutesPerCrystal:2,insurance:15,reserve:10,reroll:5},
+ l:[{n:"Губернатор",imageUrl:""},{n:"Адмірал",imageUrl:""},{n:"Імператор Август Соляріс",imageUrl:""}],
+ leaderNames:[["Тит","Аврелій","Кассій","Максимус","Люцій","Октавій","Валерій","Марк","Север","Юлій"],["Соляріс","Небула","Квазар","Войд","Астраліс","Нова","Зеніт","Екліпс","Космос","Орбіта"]],
+ // бонуси Лідерів, % за рідкістю: загальні (вся планета / весь корабель) та вузькоспеціалізовані
+ leaderGeneral:{3:[5,8],4:[9,12],5:[13,16],6:[18,22]},
+ leaderNarrow:{3:[18,25],4:[35,45],5:[50,65],6:[75,90]},
+ leaderSlots:{3:[1,0,0],4:[1,1,0],5:[1,1,1],6:[2,2,2]}, // додаткові Main, Secondary, Defense від Адмірала
+ upgrade:{max:10,perLevel:.15,cost:25}, // ціна = cost × (рідкість+1) × рівень^1.5
+ sectors:[ // odds %: успіх, порожньо, засідка, катастрофа; reward — кредитів за хвилину
+  // loot: базові шанси трофеїв при успіху; nano:[шанс, мін, макс]; gearOdds/shipOdds — ваги рідкостей 0..6
+  {name:"Безпечний пояс",color:"emerald",reward:8,odds:[88,9,2.8,.2],badges:"Тільки Кредити",loot:null},
+  {name:"Туманність",color:"amber",reward:16,odds:[65,15,16,4],badges:"Кредити • Нано-деталі • Модулі • Кораблі (до Епічного)",
+   loot:{nano:[.12,15,60],gear:.035,ship:.012,tech:0,gearOdds:[55,25,12,5,0,0,0],shipOdds:[72,20,6.2,1.65,0,0,0]}},
+  {name:"Аномалія",color:"rose",reward:35,odds:[45,15,28,12],badges:"Кредити • Нано • Модулі • Кораблі • Технології (усі рідкості)",
+   loot:{nano:[.18,30,120],gear:.045,ship:.015,tech:.008,gearOdds:[55,25,12,5,2.5,.5,.05],shipOdds:[72,20,6.2,1.65,.13,.02,.005]}}],
+ lootTime:{1:.5,5:.8,15:1,30:1.3}, // множник шансу знахідки за тривалість
+ times:[1,5,15,30],
+ // Планети: s — усі слоти, b — спеціалізація, v — бонус, i — базовий дохід кр/с, r — фіксована рідкість 0..6
+ p:[
+ {n:"Астероїдна",s:2,b:"M",v:0.3,i:0.02,r:0,imageUrl:""},
+ {n:"Мертвий світ",s:2,b:"D",v:0.25,i:0.02,r:0,imageUrl:""},
+ {n:"Пустельна",s:3,b:"M",v:0.25,i:0.02,r:0,imageUrl:""},
+ {n:"Крижана",s:3,b:"M",v:0.3,i:0.02,r:0,imageUrl:""},
+ {n:"Землеподібна",s:3,b:"C",v:0.2,i:0.02,r:0,imageUrl:""},
+ {n:"Токсична",s:3,b:"M",v:0.4,i:0.035,r:1,imageUrl:""},
+ {n:"Вулканічна",s:3,b:"E",v:0.5,i:0.035,r:1,imageUrl:""},
+ {n:"Океанічна",s:4,b:"C",v:0.3,i:0.035,r:1,imageUrl:""},
+ {n:"Джунглі",s:4,b:"C",v:0.25,i:0.035,r:1,imageUrl:""},
+ {n:"Штормова",s:4,b:"E",v:0.55,i:0.06,r:2,imageUrl:""},
+ {n:"Припливно замкнена",s:4,b:"E",v:0.4,i:0.06,r:2,imageUrl:""},
+ {n:"Грибна",s:5,b:"C",v:0.35,i:0.06,r:2,imageUrl:""},
+ {n:"Металева",s:5,b:"M",v:0.55,i:0.1,r:3,imageUrl:""},
+ {n:"Газовий гігант",s:5,b:"E",v:0.7,i:0.1,r:3,imageUrl:""},
+ {n:"Супутник-бастіон",s:5,b:"D",v:0.5,i:0.1,r:3,imageUrl:""},
+ {n:"Кристалічна",s:6,b:"E",v:0.6,i:0.16,r:4,imageUrl:""},
+ {n:"Фортеця-світ",s:6,b:"D",v:0.65,i:0.16,r:4,imageUrl:""},
+ {n:"Мегаполіс",s:7,b:"C",v:0.6,i:0.25,r:5,imageUrl:""},
+ {n:"Уламки прадавніх",s:7,b:"M",v:0.65,i:0.25,r:5,imageUrl:""},
+ {n:"Кільцевий світ",s:9,b:"C",v:0.75,i:0.4,r:6,imageUrl:""}],
+ // Будівлі: c — категорія, i — кредитів/с, w — сила, r — фіксована рідкість 0..6
+ b:[
+ {n:"Шахта",c:"M",i:0.2,w:10,r:0,imageUrl:""},
+ {n:"Кар’єр рідкоземельних руд",c:"M",i:0.18,w:11,r:0,imageUrl:""},
+ {n:"Сонячна ферма",c:"E",i:0.18,w:10,r:0,imageUrl:""},
+ {n:"Вітрогенераторний масив",c:"E",i:0.16,w:11,r:0,imageUrl:""},
+ {n:"Торговий пост",c:"C",i:0.22,w:10,r:0,imageUrl:""},
+ {n:"Складський термінал",c:"C",i:0.2,w:11,r:0,imageUrl:""},
+ {n:"Казарми гарнізону",c:"D",i:0.04,w:30,r:0,imageUrl:""},
+ {n:"Зенітна вежа",c:"D",i:0.04,w:33,r:0,imageUrl:""},
+ {n:"Глибинний бур",c:"M",i:0.34,w:16,r:1,imageUrl:""},
+ {n:"Газозбірник",c:"M",i:0.31,w:18,r:1,imageUrl:""},
+ {n:"Геотермальна станція",c:"E",i:0.32,w:16,r:1,imageUrl:""},
+ {n:"Припливна електростанція",c:"E",i:0.29,w:18,r:1,imageUrl:""},
+ {n:"Торговий порт",c:"C",i:0.38,w:16,r:1,imageUrl:""},
+ {n:"Логістичний хаб",c:"C",i:0.34,w:18,r:1,imageUrl:""},
+ {n:"Щитовий генератор",c:"D",i:0.08,w:50,r:1,imageUrl:""},
+ {n:"Бункерний комплекс",c:"D",i:0.07,w:55,r:1,imageUrl:""},
+ {n:"Переробний завод",c:"M",i:0.56,w:28,r:2,imageUrl:""},
+ {n:"Орбітальний траулер астероїдів",c:"M",i:0.5,w:31,r:2,imageUrl:""},
+ {n:"Термоядерний реактор",c:"E",i:0.54,w:28,r:2,imageUrl:""},
+ {n:"Орбітальне дзеркало",c:"E",i:0.49,w:31,r:2,imageUrl:""},
+ {n:"Курортний купол",c:"C",i:0.62,w:28,r:2,imageUrl:""},
+ {n:"Корпоративний офіс",c:"C",i:0.56,w:31,r:2,imageUrl:""},
+ {n:"Ракетна батарея",c:"D",i:0.12,w:85,r:2,imageUrl:""},
+ {n:"Іонна гармата",c:"D",i:0.11,w:94,r:2,imageUrl:""},
+ {n:"Плазмовий екстрактор",c:"M",i:0.92,w:45,r:3,imageUrl:""},
+ {n:"Магнітосферний колектор",c:"E",i:0.9,w:45,r:3,imageUrl:""},
+ {n:"Банк секторів",c:"C",i:1,w:45,r:3,imageUrl:""},
+ {n:"Орбітальна фортеця",c:"D",i:0.2,w:140,r:3,imageUrl:""},
+ {n:"Квантовий дезінтегратор породи",c:"M",i:1.5,w:75,r:4,imageUrl:""},
+ {n:"Реактор нульової точки",c:"E",i:1.46,w:75,r:4,imageUrl:""},
+ {n:"Галактична біржа",c:"C",i:1.6,w:75,r:4,imageUrl:""},
+ {n:"Планетарна цитадель",c:"D",i:0.32,w:230,r:4,imageUrl:""},
+ {n:"Гравітаційний розщеплювач ядра",c:"M",i:2.4,w:120,r:5,imageUrl:""},
+ {n:"Колектор антиматерії",c:"E",i:2.4,w:120,r:5,imageUrl:""},
+ {n:"Монополія Предтеч",c:"C",i:2.6,w:120,r:5,imageUrl:""},
+ {n:"Генератор планетарного щита",c:"D",i:0.5,w:380,r:5,imageUrl:""},
+ {n:"Зоряний перетворювач матерії",c:"M",i:4.4,w:220,r:6,imageUrl:""},
+ {n:"Сфера Дайсона",c:"E",i:4.2,w:220,r:6,imageUrl:""},
+ {n:"Нексус Вільних Світів",c:"C",i:4.8,w:220,r:6,imageUrl:""},
+ {n:"Бастіон Вічності",c:"D",i:0.8,w:700,r:6,imageUrl:""}],
+ // Кораблі: r — фіксована рідкість (0..6), w — сила; m,s,d — слоти (лише капітальні кораблі, r≥4)
+ s:[
+ {n:"Скаут",r:0,w:10,imageUrl:""},
+ {n:"Легкий перехоплювач",r:0,w:13,imageUrl:""},
+ {n:"Перехоплювач",r:0,w:15,imageUrl:""},
+ {n:"Штурмовий бот",r:0,w:18,imageUrl:""},
+ {n:"Штурмовик",r:0,w:20,imageUrl:""},
+ {n:"Багатоцільовий винищувач",r:0,w:25,imageUrl:""},
+ {n:"Бомбардувальник",r:0,w:25,imageUrl:""},
+ {n:"Канонерка",r:0,w:28,imageUrl:""},
+ {n:"Важкий бомбардувальник",r:0,w:30,imageUrl:""},
+ {n:"Корвет",r:0,w:33,imageUrl:""},
+ {n:"Фрегат",r:1,w:50,imageUrl:""},
+ {n:"Ракетний фрегат",r:1,w:55,imageUrl:""},
+ {n:"Корабель РЕБ",r:1,w:60,imageUrl:""},
+ {n:"Есмінець",r:1,w:63,imageUrl:""},
+ {n:"Стелс-корвет",r:1,w:65,imageUrl:""},
+ {n:"Ударний есмінець",r:1,w:70,imageUrl:""},
+ {n:"Артилерійський есмінець",r:1,w:78,imageUrl:""},
+ {n:"Легкий крейсер",r:1,w:85,imageUrl:""},
+ {n:"Носій дронів",r:1,w:93,imageUrl:""},
+ {n:"Крейсер",r:1,w:100,imageUrl:""},
+ {n:"Важкий крейсер",r:2,w:300,imageUrl:""},
+ {n:"Авіанесучий крейсер",r:2,w:300,imageUrl:""},
+ {n:"Ескортний авіаносець",r:2,w:340,imageUrl:""},
+ {n:"Лінійний крейсер",r:2,w:380,imageUrl:""},
+ {n:"Лінкор підтримки",r:2,w:380,imageUrl:""},
+ {n:"Артилерійський лінкор",r:2,w:400,imageUrl:""},
+ {n:"Командний крейсер",r:2,w:420,imageUrl:""},
+ {n:"Лінкор",r:3,w:1050,imageUrl:""},
+ {n:"Важкий авіаносець",r:3,w:1120,imageUrl:""},
+ {n:"Облоговий монітор",r:3,w:1260,imageUrl:""},
+ {n:"Ракетний дредноут",r:3,w:1330,imageUrl:""},
+ {n:"Флагманський лінкор",r:3,w:1400,imageUrl:""},
+ {n:"Авіаносець-фортеця",r:3,w:1680,imageUrl:""},
+ {n:"Флагманський авіаносець «Бастіон»",r:4,w:2400,m:2,s:5,d:2,imageUrl:""},
+ {n:"Орбітальний монітор «Егіда»",r:4,w:2480,m:3,s:2,d:4,imageUrl:""},
+ {n:"Дредноут класу «Імператор»",r:4,w:2560,m:5,s:2,d:3,imageUrl:""},
+ {n:"Важкий крейсер прориву «Валькірія»",r:4,w:2800,m:6,s:2,d:2,imageUrl:""},
+ {n:"Супер-авіаносець «Геліос»",r:5,w:4860,m:3,s:6,d:3,imageUrl:""},
+ {n:"Зоряний руйнівник «Немезида»",r:5,w:5040,m:5,s:4,d:3,imageUrl:""},
+ {n:"Цитадель класу «Колос»",r:5,w:5220,m:5,s:3,d:5,imageUrl:""},
+ {n:"Титан класу «Левіафан»",r:5,w:5400,m:7,s:3,d:3,imageUrl:""},
+ {n:"Важкий Джаггернаут «Цербер»",r:6,w:10400,m:4,s:6,d:6,imageUrl:""},
+ {n:"Ковчег Предтеч «Омега»",r:6,w:11000,m:7,s:5,d:5,imageUrl:""},
+ {n:"Пожирач Зірок «Апокаліпсис»",r:6,w:12400,m:9,s:5,d:4,imageUrl:""}],
+ // Обладнання: k — слот, t — підтип, r — фіксована рідкість 0..6, w — сила (лише у слоті корабля)
+ g:[
+ {n:"Імпульсний лазер",k:"M",t:"Laser",r:0,w:14,imageUrl:""},
+ {n:"Легкий випромінювач",k:"M",t:"Laser",r:0,w:14,imageUrl:""},
+ {n:"Рубіновий лазер",k:"M",t:"Laser",r:0,w:15,imageUrl:""},
+ {n:"Автогармата",k:"M",t:"Kinetic",r:0,w:16,imageUrl:""},
+ {n:"Кулеметна турель",k:"M",t:"Kinetic",r:0,w:16,imageUrl:""},
+ {n:"Гармата Вулкан",k:"M",t:"Kinetic",r:0,w:14,imageUrl:""},
+ {n:"Легка ракетниця",k:"M",t:"Missile",r:0,w:14,imageUrl:""},
+ {n:"Касетна установка",k:"M",t:"Missile",r:0,w:15,imageUrl:""},
+ {n:"Некеруючі ракети",k:"M",t:"Missile",r:0,w:16,imageUrl:""},
+ {n:"Іскровий розрядник",k:"M",t:"Plasma",r:0,w:16,imageUrl:""},
+ {n:"Магнітний прискорювач",k:"M",t:"Kinetic",r:0,w:14,imageUrl:""},
+ {n:"Оптичний фокусатор",k:"M",t:"Laser",r:0,w:14,imageUrl:""},
+ {n:"Здвоєний лазер",k:"M",t:"Laser",r:1,w:22,imageUrl:""},
+ {n:"Імпульсна батарея",k:"M",t:"Laser",r:1,w:23,imageUrl:""},
+ {n:"Аргоновий лазер",k:"M",t:"Laser",r:1,w:24,imageUrl:""},
+ {n:"Важка гармата Гаусса",k:"M",t:"Kinetic",r:1,w:25,imageUrl:""},
+ {n:"Бронебійна автогармата",k:"M",t:"Kinetic",r:1,w:26,imageUrl:""},
+ {n:"Скорострільна гармата",k:"M",t:"Kinetic",r:1,w:22,imageUrl:""},
+ {n:"Плазмовий імпульсник",k:"M",t:"Plasma",r:1,w:23,imageUrl:""},
+ {n:"Дуговий плазмомет",k:"M",t:"Plasma",r:1,w:24,imageUrl:""},
+ {n:"Важка ракетна установка",k:"M",t:"Missile",r:1,w:25,imageUrl:""},
+ {n:"Залповий ракетомет",k:"M",t:"Missile",r:1,w:26,imageUrl:""},
+ {n:"Електромагнітна гармата",k:"M",t:"Kinetic",r:1,w:22,imageUrl:""},
+ {n:"Термічний промінь",k:"M",t:"Laser",r:1,w:23,imageUrl:""},
+ {n:"Променевий лазер",k:"M",t:"Laser",r:2,w:34,imageUrl:""},
+ {n:"Ультрафіолетовий різак",k:"M",t:"Laser",r:2,w:36,imageUrl:""},
+ {n:"Рейкотрон",k:"M",t:"Kinetic",r:2,w:38,imageUrl:""},
+ {n:"Важкий рейкотрон",k:"M",t:"Kinetic",r:2,w:40,imageUrl:""},
+ {n:"Плазмова гармата",k:"M",t:"Plasma",r:2,w:42,imageUrl:""},
+ {n:"Високотемпературний випромінювач",k:"M",t:"Plasma",r:2,w:34,imageUrl:""},
+ {n:"Бронебійні торпеди",k:"M",t:"Missile",r:2,w:36,imageUrl:""},
+ {n:"Навідні ракети «Шершень»",k:"M",t:"Missile",r:2,w:38,imageUrl:""},
+ {n:"Важка плазмова гармата",k:"M",t:"Plasma",r:3,w:101,imageUrl:""},
+ {n:"Каскадний плазмотрон",k:"M",t:"Plasma",r:3,w:106,imageUrl:""},
+ {n:"Торпедний апарат",k:"M",t:"Missile",r:3,w:112,imageUrl:""},
+ {n:"Важкі фазові торпеди",k:"M",t:"Missile",r:3,w:117,imageUrl:""},
+ {n:"Гамма-лазер",k:"M",t:"Laser",r:3,w:122,imageUrl:""},
+ {n:"Квантовий мас-драйвер",k:"M",t:"Kinetic",r:3,w:101,imageUrl:""},
+ {n:"Кінетичний руйнівник",k:"M",t:"Kinetic",r:3,w:106,imageUrl:""},
+ {n:"Рентгенівський випромінювач",k:"M",t:"Laser",r:3,w:112,imageUrl:""},
+ {n:"Тахіонний спис",k:"M",t:"Laser",r:4,w:162,imageUrl:""},
+ {n:"Гіпершвидкісний мас-драйвер",k:"M",t:"Kinetic",r:4,w:171,imageUrl:""},
+ {n:"Зоряний плазмомет",k:"M",t:"Plasma",r:4,w:180,imageUrl:""},
+ {n:"Термоядерна торпеда",k:"M",t:"Missile",r:4,w:189,imageUrl:""},
+ {n:"Фотонний дезінтегратор",k:"M",t:"Laser",r:4,w:198,imageUrl:""},
+ {n:"Орбітальний рельсотрон",k:"M",t:"Kinetic",r:4,w:162,imageUrl:""},
+ {n:"Сонячний випалювач",k:"M",t:"Plasma",r:4,w:171,imageUrl:""},
+ {n:"Боєголовка «Судний день»",k:"M",t:"Missile",r:4,w:180,imageUrl:""},
+ {n:"Аннігілятор антиматерії",k:"M",t:"Plasma",r:5,w:275,imageUrl:""},
+ {n:"Гравітаційний розривач",k:"M",t:"Kinetic",r:5,w:292,imageUrl:""},
+ {n:"Квантовий промінь смерті",k:"M",t:"Laser",r:5,w:306,imageUrl:""},
+ {n:"Сингулярна торпеда",k:"M",t:"Missile",r:5,w:320,imageUrl:""},
+ {n:"Променевий дезінтегратор Предтеч",k:"M",t:"Laser",r:6,w:486,imageUrl:""},
+ {n:"Гармата Порожнечі",k:"M",t:"Kinetic",r:6,w:513,imageUrl:""},
+ {n:"Серце Наднової",k:"M",t:"Plasma",r:6,w:540,imageUrl:""},
+ {n:"Космічний пожирач",k:"M",t:"Missile",r:6,w:567,imageUrl:""},
+ {n:"Точкова лазерна турель",k:"S",t:"Laser",r:0,w:9,imageUrl:""},
+ {n:"Зенітна установка",k:"S",t:"Kinetic",r:0,w:9,imageUrl:""},
+ {n:"Постановник перешкод",k:"S",t:"ECM",r:0,w:10,imageUrl:""},
+ {n:"Міні-ракетниця",k:"S",t:"Missile",r:0,w:10,imageUrl:""},
+ {n:"Іскрова турель",k:"S",t:"Plasma",r:0,w:11,imageUrl:""},
+ {n:"Радіоглушник",k:"S",t:"ECM",r:0,w:9,imageUrl:""},
+ {n:"Мікроракетний блок",k:"S",t:"Missile",r:1,w:14,imageUrl:""},
+ {n:"Плазмомет",k:"S",t:"Plasma",r:1,w:15,imageUrl:""},
+ {n:"Сенсорний глушник",k:"S",t:"ECM",r:1,w:16,imageUrl:""},
+ {n:"Здвоєна зенітка",k:"S",t:"Kinetic",r:1,w:16,imageUrl:""},
+ {n:"Лазерний перехоплювач",k:"S",t:"Laser",r:1,w:17,imageUrl:""},
+ {n:"Імпульсний пригнічувач",k:"S",t:"ECM",r:1,w:14,imageUrl:""},
+ {n:"Швидкострільна лазерна батарея",k:"S",t:"Laser",r:2,w:22,imageUrl:""},
+ {n:"Рій дронів-ракет",k:"S",t:"Missile",r:2,w:23,imageUrl:""},
+ {n:"Автоматична гармата ППО",k:"S",t:"Kinetic",r:2,w:25,imageUrl:""},
+ {n:"Генератор хибних цілей",k:"S",t:"ECM",r:2,w:26,imageUrl:""},
+ {n:"Автоматичний рейкотрон ППО",k:"S",t:"Kinetic",r:3,w:65,imageUrl:""},
+ {n:"Генератор фантомів",k:"S",t:"ECM",r:3,w:68,imageUrl:""},
+ {n:"Спрямований плазмовий різак",k:"S",t:"Plasma",r:3,w:72,imageUrl:""},
+ {n:"Касетний рій",k:"S",t:"Missile",r:3,w:76,imageUrl:""},
+ {n:"Термоплазмовий резак",k:"S",t:"Plasma",r:4,w:104,imageUrl:""},
+ {n:"Розумний рій камікадзе",k:"S",t:"Missile",r:4,w:112,imageUrl:""},
+ {n:"Захисна лазерна сітка",k:"S",t:"Laser",r:4,w:117,imageUrl:""},
+ {n:"Нейро-пригнічувач систем",k:"S",t:"ECM",r:4,w:122,imageUrl:""},
+ {n:"Квантовий дестабілізатор систем",k:"S",t:"ECM",r:5,w:178,imageUrl:""},
+ {n:"Зенітний комплекс «Валькірія»",k:"S",t:"Kinetic",r:5,w:189,imageUrl:""},
+ {n:"Орбітальний уламок зірки",k:"S",t:"Plasma",r:6,w:317,imageUrl:""},
+ {n:"Хроно-аномалія Предтеч",k:"S",t:"ECM",r:6,w:333,imageUrl:""},
+ {n:"Титанова броня",k:"D",t:"Armor",r:0,w:11,imageUrl:""},
+ {n:"Дефлекторний щит",k:"D",t:"Shield",r:0,w:11,imageUrl:""},
+ {n:"Теплові пастки",k:"D",t:"ECM",r:0,w:12,imageUrl:""},
+ {n:"Сталеві пластини",k:"D",t:"Armor",r:0,w:13,imageUrl:""},
+ {n:"Базовий енергобар’єр",k:"D",t:"Shield",r:0,w:13,imageUrl:""},
+ {n:"Дипольні відбивачі",k:"D",t:"ECM",r:0,w:11,imageUrl:""},
+ {n:"Композитна броня",k:"D",t:"Armor",r:1,w:17,imageUrl:""},
+ {n:"Посилений енергощит",k:"D",t:"Shield",r:1,w:18,imageUrl:""},
+ {n:"Генератор димової плазми",k:"D",t:"ECM",r:1,w:19,imageUrl:""},
+ {n:"Керамічна броня",k:"D",t:"Armor",r:1,w:20,imageUrl:""},
+ {n:"Магнітний дефлектор",k:"D",t:"Shield",r:1,w:21,imageUrl:""},
+ {n:"Поглинач радарів",k:"D",t:"ECM",r:1,w:17,imageUrl:""},
+ {n:"Реактивна броня",k:"D",t:"Armor",r:2,w:27,imageUrl:""},
+ {n:"Фазовий щит",k:"D",t:"Shield",r:2,w:29,imageUrl:""},
+ {n:"Багатошаровий композит",k:"D",t:"Armor",r:2,w:30,imageUrl:""},
+ {n:"Спектральне маскування",k:"D",t:"ECM",r:2,w:32,imageUrl:""},
+ {n:"Нейтронна броня",k:"D",t:"Armor",r:3,w:81,imageUrl:""},
+ {n:"Маскувальне поле",k:"D",t:"ECM",r:3,w:85,imageUrl:""},
+ {n:"Каскадний енергощит",k:"D",t:"Shield",r:3,w:90,imageUrl:""},
+ {n:"Важка титан-вольфрамова плита",k:"D",t:"Armor",r:3,w:94,imageUrl:""},
+ {n:"Адаптивний багатошаровий щит",k:"D",t:"Shield",r:4,w:130,imageUrl:""},
+ {n:"Абляційна кристалічна броня",k:"D",t:"Armor",r:4,w:137,imageUrl:""},
+ {n:"Фазовий зсув корпусу",k:"D",t:"ECM",r:4,w:144,imageUrl:""},
+ {n:"Плазмовий бар’єр",k:"D",t:"Shield",r:4,w:151,imageUrl:""},
+ {n:"Сингулярний поглинач удару",k:"D",t:"Shield",r:5,w:220,imageUrl:""},
+ {n:"Жива нано-броня",k:"D",t:"Armor",r:5,w:232,imageUrl:""},
+ {n:"Егіда Вічності",k:"D",t:"Shield",r:6,w:389,imageUrl:""},
+ {n:"Непробивна матерія Предтеч",k:"D",t:"Armor",r:6,w:410,imageUrl:""}],
+ // Технології. kind: limit — рівні 1..10; crit — реліктова без стелі; chip — чипи будь-якої рідкості без стелі
+ t:[
+ {n:"Колоніальна адміністрація",e:"planetLimit",kind:"limit",r:4,d:"+1 до ліміту активних планет за рівень",imageUrl:""},
+ {n:"Командний штаб флоту",e:"fleetLimit",kind:"limit",r:3,d:"+2 000 до ліміту сили ескадри за рівень",imageUrl:""},
+ {n:"Квантове стиснення кредитів",e:"critIncome",kind:"crit",r:6,d:"+0.5% шансу щосекунди отримати ×2 дохід",imageUrl:""},
+ {n:"Лазерна зброя",e:"Laser",kind:"chip",d:"сила лазерів",imageUrl:""},
+ {n:"Кінетична зброя",e:"Kinetic",kind:"chip",d:"сила кінетики",imageUrl:""},
+ {n:"Плазмова фізика",e:"Plasma",kind:"chip",d:"сила плазми",imageUrl:""},
+ {n:"Ракетні системи",e:"Missile",kind:"chip",d:"сила ракет",imageUrl:""},
+ {n:"Щити",e:"Shield",kind:"chip",d:"сила щитів",imageUrl:""},
+ {n:"Металургія броні",e:"Armor",kind:"chip",d:"сила броні",imageUrl:""},
+ {n:"Радіоелектронна боротьба",e:"ECM",kind:"chip",d:"сила РЕБ",imageUrl:""},
+ {n:"Тактика капітальних кораблів",e:"capShip",kind:"chip",d:"сила капітальних кораблів",imageUrl:""},
+ {n:"Конвеєрне складання",e:"massShip",kind:"chip",d:"сила масового флоту",imageUrl:""},
+ {n:"Загальне суднобудування",e:"ship",kind:"chip",d:"сила всіх кораблів",imageUrl:""},
+ {n:"Планетарний видобуток",e:"income",kind:"chip",d:"дохід усіх планет",imageUrl:""},
+ {n:"Квантова енергетика",e:"E",kind:"chip",d:"дохід будівель енергетики",imageUrl:""},
+ {n:"Автоматичні бури",e:"M",kind:"chip",d:"дохід будівель видобутку",imageUrl:""},
+ {n:"Галактична торгівля",e:"C",kind:"chip",d:"дохід будівель комерції",imageUrl:""},
+ {n:"Фортифікація",e:"D",kind:"chip",d:"дохід будівель оборони",imageUrl:""},
+ {n:"Інженерія колоній",e:"build",kind:"chip",d:"сила всіх будівель",imageUrl:""},
+ {n:"Глибока навігація",e:"reward",kind:"chip",d:"нагорода кредитів в експедиціях",imageUrl:""},
+ {n:"Глибоке сканування",e:"lootChance",kind:"chip",d:"шанс трофеїв в експедиціях",imageUrl:""},
+ {n:"Оперативна логістика",e:"expSpeed",kind:"chip",d:"скорочення часу експедицій (до 50%)",imageUrl:""},
+ {n:"Нано-переробка",e:"scrap",kind:"chip",d:"нано-деталі при продажі",imageUrl:""},
+ {n:"Ощадна збірка",e:"upcost",kind:"chip",d:"дешевша прокачка (до 50%)",imageUrl:""}],
+ chipBonus:[.0005,.001,.0015,.0025,.004,.006,.008], // бонус одного чипа за рідкістю 0..6
+ critPerCopy:.005, limitMax:10, limitDupScrap:500,
+ limitShare:.25, // частка легендарних випадінь у «Науці», що дають технологію ліміту
+ critShare:.25   // частка реліктових випадінь Покращеного наукового контейнера, що дають «Квантове стиснення»
+};
+/* ===================== ЛОГІКА ===================== */
+const C=GAME_CONFIG,R=C.rarities,KEY="star-empire-v4",$=id=>document.getElementById(id);
+const CAT={p:"Планети",b:"Будівлі",s:"Кораблі",g:"Обладнання",t:"Технології"},BC={E:"Енергетика",M:"Видобуток",C:"Комерція",D:"Оборона"},SL={M:"Main",S:"Secondary",D:"Defense"};
+const BOX={col:["Колонізація",["p","b"]],yard:["Верф",["s"]],arm:["Арсенал",["g"]],sci:["Наука",["t"]]};
+const ICON={l:'<circle cx="16" cy="10" r="5"/><path d="M5 29c1-8 5-11 11-11s10 3 11 11M10 4l3 3 3-5 3 5 3-3"/>',p:'<circle cx="16" cy="16" r="8"/><ellipse cx="16" cy="16" rx="14" ry="4" transform="rotate(-20 16 16)"/>',b:'<path d="M4 28h24M7 28V14l7-5v19M14 17h11v11M19 21h2"/>',s:'<path d="M16 3l5 15 7 7-9-2-3 6-3-6-9 2 7-7z"/>',g:'<circle cx="16" cy="16" r="6"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8"/>',t:'<ellipse cx="16" cy="16" rx="13" ry="5"/><ellipse cx="16" cy="16" rx="13" ry="5" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="13" ry="5" transform="rotate(120 16 16)"/>'};
+let S,tab="box",sub="g",F={r:"",k:"",sort:"r"},sq=[],sec=0,dur=1,speed=1,last=Date.now(),resetArm=0,note="";
+
+const mark=(...tabs)=>{if(S.badges)for(const k of tabs)S.badges[k]=1};
+function subsidy(){return S.colOpened<C.subsidyOpens?C.baseIncome:0}
+function add(c,t,r){if(c==="p"||c==="b"||c==="l"&&t!==1)mark("col","inv");else if(c==="s"||c==="g"||c==="l")mark("fleet","inv");
+ const it={u:S.id++,c,t,r,l:1,at:0,on:0};S.items.push(it);return it}
+function fresh(){S={colOpened:0,expSec:0,lv:3,offlineReserve:C.maxOfflineReserve,activePlaySec:0,sv:2,gv:2,tech:{},credits:C.start.credits,scrap:C.start.scrap,crystals:0,id:1,items:[],exps:[],premUntil:0,time:Date.now(),
+ ai:Array.from({length:50},(_,i)=>Math.round(40*Math.pow(1.16,i)*(.85+Math.random()*.3)))};
+ const p=add("p",4,0);p.on=1;add("b",0,0).at=p.u;add("s",2,0);pvpInit()}
+function save(){S.time=hiddenAt||Date.now(); // поки вкладка прихована, час відходу не оновлюється
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const def=i=>i.c==="l"?{...C.l[i.t],n:i.name}:C[i.c][i.t],by=u=>S.items.find(i=>i.u===u),of=c=>S.items.filter(i=>i.c===c),inside=u=>S.items.filter(i=>i.at===u&&i.c!=="l"),leaderOf=u=>u?S.items.find(i=>i.c==="l"&&i.at===u):null;
+const prem=()=>S.premUntil>Date.now(),maxReserve=()=>prem()?C.premium.reserve:C.maxOfflineReserve,maxExps=()=>prem()?C.premium.expeditions:1;
+const gb=(u,k)=>{const l=leaderOf(u);return l?l.bon.reduce((a,b)=>a+(b[0]===k?b[1]:0),0):0};
+const admBonus=(u,g)=>{const t=def(g).t;return gb(u,t==="Shield"||t==="Armor"?"arm":t)};
+let noSyn=false; // тимчасово вимикає синергії, щоб порахувати їхній внесок
+// секція з 2+ слотами, повністю заповнена модулями одного підтипу → повертає підтип
+function secSync(u,k){const s=u&&by(u);if(noSyn||!s)return null;const n=slots(s)[k],m=inside(u).filter(g=>def(g).k===k);return n>=2&&m.length>=n&&m.every(g=>def(g).t===def(m[0]).t)?def(m[0]).t:null}
+// активна планета, усі слоти забудовані однією категорією → повертає категорію
+function mono(p){if(noSyn||!p||!p.on)return null;const b=inside(p.u);return b.length&&b.length>=slots(p)&&b.every(x=>def(x).c===def(b[0]).c)?def(b[0]).c:null}
+const syn=on=>on?1+C.synergy:1;
+const without=f=>{noSyn=true;const v=f();noSyn=false;return v};
+const specV=p=>def(p).v*(leaderOf(p.u)?.t===2?2:1),pm=()=>prem()?1+C.premium.income:1;
+const busy=i=>i.rep>0||(i.at&&by(i.at)?.rep>0)||[...S.exps,...S.raids].some(e=>e.ships.includes(i.u)||((i.c==="g"||i.c==="l")&&e.ships.includes(i.at)));
+const lm=i=>1+C.upgrade.perLevel*(i.l-1);
+const techCounts=e=>S.tech[e]||[0,0,0,0,0,0,0],techTotal=e=>techCounts(e).reduce((a,b)=>a+b,0);
+function tech(e){if(e==="fleetLimit")return techTotal(e); // без стелі
+ if(e==="planetLimit")return Math.min(C.limitMax,techTotal(e));
+ if(e==="critIncome")return techTotal(e)*C.critPerCopy;
+ const v=techCounts(e).reduce((a,n,r)=>a+n*C.chipBonus[r],0);return e==="upcost"||e==="expSpeed"?Math.min(.5,v):v}
+// чипи не є предметами інвентарю: діють одразу, не продаються й не переплавляються
+function grantTech(r,allowCrit){const ids=k=>C.t.map((d,i)=>d.kind===k?i:-1).filter(i=>i>=0);
+ const lim=ids("limit").filter(i=>C.t[i].r===r),t=lim.length&&Math.random()<C.limitShare?rnd(lim):r===6&&allowCrit&&Math.random()<C.critShare?ids("crit")[0]:rnd(ids("chip"));
+ const d=C.t[t],it={u:0,c:"t",t,r,l:1};
+ if(d.e==="planetLimit"&&tech(d.e)>=C.limitMax){S.scrap+=C.limitDupScrap;it.dup=1;return it}
+ const a=S.tech[d.e]||(S.tech[d.e]=[0,0,0,0,0,0,0]);a[r]++;mark("sci");return it}
+const planetLimit=()=>(S.colOpened<C.subsidyOpens?C.start.planetLimit:C.planetLimitAfter)+tech("planetLimit")+(prem()?C.premium.planets:0),fleetLimit=()=>C.start.fleetPower+tech("fleetLimit")*C.start.fleetPowerPerLevel+(prem()?C.premium.fleet:0);
+const sqPow=()=>sq.reduce((a,u)=>a+shipPow(by(u)),0),fits=u=>sqPow()+shipPow(by(u))<=fleetLimit();
+function slots(i){const d=def(i),l=leaderOf(i.u);if(i.c==="p")return d.s+(l&&l.t===2?1:0);if(!flag(i))return{M:0,S:0,D:0};
+ const x=l?C.leaderSlots[l.r]:[0,0,0];return{M:d.m+x[0],S:d.s+x[1],D:d.d+x[2]}}
+const flag=i=>i.c==="s"&&i.r>=4,mass=i=>i.c==="s"&&i.r<4;
+const group=a=>Object.values(a.reduce((g,i)=>{const k=mass(i)?"s"+i.t+"-"+i.r:"u"+i.u;(g[k]=g[k]||[]).push(i);return g},{}));
+const stack=u=>{const x=by(u);return of("s").filter(i=>i.t===x.t&&i.r===x.r)};
+function income(i){const d=def(i),p=i.at&&by(i.at),pd=p&&def(p);return d.i*lm(i)*(1+(pd&&pd.b===d.c?specV(p):0))*(1+tech("income"))*(1+tech(d.c))*(p?1+gb(p.u,"inc")+gb(p.u,d.c):1)*syn(mono(p))*pm()}
+const gearPow=i=>def(i).w*lm(i)*(1+tech(def(i).t));
+const shipMul=s=>1+tech("ship")+tech(s.r>=4?"capShip":"massShip")+gb(s.u,"ship");
+const shipPow=s=>(def(s).w+inside(s.u).reduce((a,g)=>a+gearPow(g)*(1+admBonus(s.u,g))*syn(secSync(s.u,def(g).k)),0))*shipMul(s);
+const buildPow=b=>def(b).w*lm(b)*(1+tech("build"))*(1+gb(b.at,"allb")+(def(b).c==="D"?gb(b.at,"def"):0))*syn(mono(b.at&&by(b.at)));
+const active=()=>of("b").filter(b=>by(b.at)?.on);
+const planetBase=p=>def(p).i*(1+tech("income")+tech(def(p).b))*(1+gb(p.u,"inc")+gb(p.u,def(p).b))*pm();
+const planetTotal=p=>planetBase(p)+inside(p.u).reduce((a,b)=>a+income(b),0);
+const totalIncome=()=>of("p").filter(p=>p.on).reduce((a,p)=>a+planetTotal(p),0);
+const power=()=>Math.round(of("s").reduce((a,s)=>a+shipPow(s),0)+active().reduce((a,b)=>a+buildPow(b),0));
+const rank=()=>1+S.ai.filter(x=>x>power()).length;
+const sellVal=i=>Math.ceil(R[i.r][3]*i.l*(1+tech("scrap"))*(prem()?1+C.premium.scrap:1)-1e-9);
+const upCost=i=>Math.floor(C.upgrade.cost*(i.r+1)*i.l**1.5*(1-tech("upcost")));
+const price=k=>C.crates[k].price;
+const money=v=>v<100?(+v).toFixed(2):fmt(v);
+const fmt=n=>Math.floor(n).toLocaleString("uk-UA"),rnd=a=>a[Math.random()*a.length|0];
+function roll(odds){let x=Math.random()*odds.reduce((a,b)=>a+b,0);return odds.findIndex(o=>o>0&&(x-=o)<0)}
+
+// усе, крім технологій, має фіксовану рідкість
+function pickT(c,r,not){const all=C[c].map((_,n)=>n).filter(n=>!"spbg".includes(c)||C[c][n].r===r),other=all.filter(n=>n!==not);return rnd(other.length?other:all)}
+const plus=(v,w="від технологій")=>v>.004?` (+${+v.toFixed(v<10?2:0)} ${w})`:"";
+const shipRaw=s=>def(s).w+inside(s.u).reduce((a,g)=>a+def(g).w*lm(g),0);
+const shipTxt=s=>`${fmt(shipPow(s))}${plus(shipPow(s)-shipRaw(s))}`;
+const incomeRaw=i=>{const d=def(i),p=by(i.at);return d.i*lm(i)*(1+(p&&def(p).b===d.c?def(p).v:0))};
+const pct2=v=>(v*100).toFixed(2)+"%";
+const effect=d=>{const v=tech(d.e);return d.e==="planetLimit"?`+${v} до ліміту планет`:d.e==="fleetLimit"?`+${fmt(v*C.start.fleetPowerPerLevel)} до ліміту сили`:d.e==="critIncome"?`${(v*100).toFixed(1)}% шанс ×2 доходу`:`${d.e==="upcost"||d.e==="expSpeed"?"−":"+"}${pct2(v)}`};
+const rewardBase=(i,min,pw)=>C.sectors[i].reward*min*(1+Math.sqrt(pw)/25);
+const DEPTH=["","I","II","III","IV","V"];
+const tactic=(sec_,ships)=>sec_===1?ships.some(s=>C.lightShips.includes(def(s).n)):sec_===2&&ships.some(s=>def(s).n==="Корабель РЕБ"||inside(s.u).some(g=>def(g).t==="ECM"));
+const recPower=(sec_,d)=>C.recommended[sec_]+C.depth.power*(d-1);
+const depthMult=d=>C.depth.mult**(d-1);
+// ризик: брак сили до рекомендованої підвищує його (до ×2), далі діють вибір у події та тактика
+function odds(sec_,ships,d=1,risky=false){const o=C.sectors[sec_].odds,rec=recPower(sec_,d),pw=ships.reduce((a,x)=>a+shipPow(x),0),k=ships.length&&rec?1+Math.max(0,1-pw/rec):1;
+ let a=o[2]*k+(risky?C.event.risk:0),c=o[3]*k;if(tactic(sec_,ships)){if(sec_===1)a=Math.max(0,a-C.tactic.riskCut);else c=Math.max(0,c-C.tactic.riskCut)}
+ const room=100-o[1]-5;if(a+c>room){const q=room/(a+c);a*=q;c*=q}return[100-o[1]-a-c,o[1],a,c]}
+const hasEvent=e=>e.sec>0&&e.min>=C.event.minTime,eventReady=e=>1-e.left/(e.total||e.min*60)>=C.event.at;
+function choose(id,c){const e=S.exps.find(x=>x.id===id);if(!e||e.choice||!hasEvent(e)||!eventReady(e))return;e.choice=c;done()}
+/* безкоштовні трофейні контейнери */
+const boxName=k=>k==="chest"?"Скриня Предтеч":`${BOX[k.split("_")[0]][0]} (${C.crates[k.split("_")[1]].name})`;
+function addFree(k){S.freeBoxes[k]=(S.freeBoxes[k]||0)+1;mark(k==="chest"?"shop":"box")}
+function freeBtn(k){const n=S.freeBoxes[k]||0;return n?`<button type="button" onclick="openFree('${k}')" class="w-full rounded-lg py-2 text-sm font-bold border border-emerald-400 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 shadow-md shadow-emerald-500/25">Безкоштовно: ${n} шт. · Відкрити</button>`:""}
+function openFree(k){if(!(S.freeBoxes[k]>0))return;if(k==="chest")return openChest(1,true);const[box,kind]=k.split("_");S.freeBoxes[k]--;const it=drop(box,kind);save();render();reveal(it,unlocked(box,kind)?box:undefined,kind)}
+const crateChance=(sec_,d,min,risky,lucky)=>Math.min(1,C.capsule.chance[sec_]*C.lootTime[min]*(1+C.capsule.depth*(d-1))*(risky?C.event.boxMult:1)*(lucky&&sec_===1?1+C.tactic.lootBonus:1));
+const crateRolls=(pw,min=C.crateRolls.fullTime)=>Math.max(1,Math.floor(Math.min(C.crateRolls.max,Math.floor(pw/C.crateRolls.power))*Math.min(1,min/C.crateRolls.fullTime)));
+function rollCapsules(e,ships){const d=e.depth||1,boxes=[];let crates=0;
+ const chance=crateChance(e.sec,d,e.min,e.choice==="risk",tactic(e.sec,ships));
+ for(let n=crateRolls(ships.reduce((a,x)=>a+shipPow(x),0),e.min);n>0;n--)if(Math.random()<chance)crates++;
+ S.expCrates+=crates;
+ if(e.sec===2&&d>=C.capsule.chestDepth&&Math.random()<C.capsule.chest){addFree("chest");boxes.push(boxName("chest"))}
+ return{crates,boxes}}
+/* Контейнер уламків: будь-яка категорія, не вище Epic */
+function crateDrop(){const r=roll(C.capsule.odds),c=rnd(["s","g","b","p","t"]);return c==="t"?grantTech(r,false):add(c,pickT(c,r),r)}
+function openCrate(n){if(S.expCrates<n)return;S.expCrates-=n;
+ const made=Array.from({length:n},()=>{const it=crateDrop();return{it,sold:false,fresh:it.c==="t"?!it.dup&&techTotal(def(it).e)===1:S.items.filter(x=>x.c===it.c&&x.t===it.t).length===1}});done();
+ if(n===1)return reveal(made[0].it,"exp");tenBox=["exp"];ten=made.sort((a,b)=>b.it.r-a.it.r);showTen(true)}
+const hover=(label,lines,cls="")=>`<span class="group relative inline-block ${cls}" tabindex="0">${label}<span role="tooltip" class="hidden group-hover:block group-focus-within:block absolute left-0 top-full z-50 min-w-[220px] max-h-48 overflow-auto rounded-lg border border-slate-500 bg-[#0b1120] p-2 text-xs font-normal text-slate-200 shadow-xl">${lines.map(x=>`<span class="block">${x}</span>`).join("")||"Порожньо"}</span></span>`;
+const story=e=>C.events[e.sec][e.story||0];
+function eventHtml(v){return v?`<div class="bg-indigo-950/50 border border-indigo-500/40 rounded-lg p-3 my-3 text-sm text-left"><b class="text-indigo-200">Бортовий журнал: ${v.title}</b><p class="text-slate-300 my-1">${v.text}</p>${v.badges.map(b=>`<span class="inline-block rounded border border-amber-400/60 bg-amber-500/10 px-2 py-0.5 mr-1 text-xs font-semibold text-amber-200">${b}</span>`).join("")}</div>`:""}
+// швидкий збір: спершу один «тактичний» корабель сектору, далі найсильніші, що вміщуються
+function autoPick(){sq=[];const free_=of("s").filter(s=>!busy(s)).sort((a,b)=>shipPow(b)-shipPow(a)),first=sec?free_.find(s=>tactic(sec,[s])&&shipPow(s)<=fleetLimit()):null;
+ for(const s of first?[first,...free_.filter(x=>x!==first)]:free_)if(fits(s.u))sq.push(s.u);render()}
+const tip=html=>`<span class="group relative inline-block shrink-0"><button type="button" tabindex="0" aria-label="Шанси" class="w-5 h-5 rounded-full border border-slate-500 text-xs leading-none">?</button><span class="hidden group-hover:block group-focus-within:block absolute right-0 top-full z-50 w-56 rounded border border-slate-500 bg-[#0b1120] p-2 text-left text-xs font-normal shadow-xl">${html}</span></span>`;
+// SVG лежить під картинкою: якщо файл не знайдено, img прибирається і видно іконку
+function crateCard(k,q){if(!unlocked(k,q)){const need=unlockAt(k,q);
+ return`<div class="flex flex-col gap-2"><div class="flex flex-col items-center justify-center gap-2 p-3 rounded-lg border border-dashed border-slate-700 bg-[#0b1120] text-center min-h-[200px]" aria-disabled="true"><span class="text-4xl opacity-60">🔒</span><b class="text-slate-400">${C.crates[q].name}</b><span class="text-xs text-slate-400">Відкрийте звичайну Колонізацію: ${S.colOpened} / ${need}</span><span class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"><span class="block h-full bg-sky-500" style="width:${S.colOpened/need*100}%"></span></span></div></div>`}
+ const src=C.crateImages[k+"_"+q],plusBox=q==="plus",col=plusBox?"#f59e0b":"#64748b",ic={col:ICON.p,yard:ICON.s,arm:ICON.g,sci:ICON.t}[k],cost=price(q);
+ return`<div class="flex flex-col gap-2"><button type="button" data-cost="${cost}" onclick="openBox('${k}','${q}')" ${S.credits<cost?"disabled":""} style="background:linear-gradient(180deg,rgba(${plusBox?"245,158,11,.16":"56,189,248,.12"}) 0%,#0b1120 100%);box-shadow:inset 0 0 ${plusBox?"20px rgba(245,158,11,.10)":"18px rgba(56,189,248,.08)"}" class="enabled:hover:brightness-125 flex flex-col items-center p-3 rounded-lg bg-[#0b1120] border transition-all cursor-pointer enabled:hover:-translate-y-0.5 enabled:hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed ${plusBox?"border-amber-500/60 enabled:hover:border-amber-400":"border-slate-700 enabled:hover:border-sky-400"}"><span class="relative w-28 h-28 grid place-items-center overflow-hidden rounded-md"><svg width="72" height="72" viewBox="0 0 32 32" fill="none" stroke="${col}" stroke-width="1.3">${ic}</svg>${src?`<img src="${src}" alt="" class="absolute inset-0 w-28 h-28 object-contain mix-blend-lighten" onload="this.previousElementSibling.style.display='none'" onerror="this.remove()">`:""}</span><span class="mt-2 font-semibold text-slate-100">${C.crates[q].name}</span><span class="text-sm ${plusBox?"text-amber-400":"text-slate-400"}">${fmt(cost)} кр</span></button><button type="button" class="btn sm w-full disabled:opacity-40" data-cost="${cost*10}" onclick="openTen('${k}','${q}')" ${S.credits<cost*10?"disabled":""}>Відкрити ×10 (${fmt(cost*10)} кр.)</button></div>`}
+function info(i){const d=def(i);
+ if(i.c==="p")return`${slots(i)} слотів, база ${planetBase(i).toFixed(2)} кр/с, +${d.v*100|0}% ${BC[d.b]}`;
+ if(i.c==="b")return`${BC[d.c]}: +${income(i).toFixed(2)} кр/с${plus(income(i)-incomeRaw(i))}, сила ${fmt(buildPow(i))}${plus(buildPow(i)-def(i).w*lm(i))}`;
+ if(mass(i))return`Сила: ${shipTxt(i)}. Масовий корабель, без слотів`;
+ if(i.c==="s"){const o=slots(i);return`Сила: ${shipTxt(i)}. Слоти: Main ${o.M}, Sec ${o.S}, Def ${o.D}`}
+ if(i.c==="g")return`${SL[d.k]} / ${d.t}, сила ${fmt(gearPow(i))}`;
+ return d.d}
+function art(i){const d=def(i);return`<div class="art" style="color:${R[i.r][1]}">${d.imageUrl?`<img src="${d.imageUrl}" alt="">`:`<svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6">${ICON[i.c]}</svg>`}</div>`}
+const btn=(label,act,off,cls="")=>`<button class="btn ${cls}" onclick="${act}" ${off?"disabled":""}>${label}</button>`;
+function card(i,extra=""){return`<div class="panel flex gap-3" style="border-left:3px solid ${R[i.r][1]}">${art(i)}<div class="min-w-0 flex-1"><b class="text-slate-100">${def(i).n}</b><div class="text-xs" style="color:${R[i.r][1]}">${R[i.r][0]}${"bg".includes(i.c)?", рівень "+i.l:""}</div><div class="text-sm">${info(i)}</div>${busy(i)?`<div class="text-xs text-amber-400">${state(i)}</div>`:""}<div class="flex flex-wrap gap-1 mt-1">${extra}</div></div></div>`}
+function stackCard(a,extra){const i=a[0],out=a.filter(busy).length;return`<div class="panel flex gap-3" style="border-left:3px solid ${R[i.r][1]}">${art(i)}<div class="min-w-0 flex-1"><b class="text-slate-100">${def(i).n}</b> <span class="text-xs" style="color:${R[i.r][1]}">[${R[i.r][0]}]</span><div class="text-sm">Кількість: ${a.length} шт. (Загальна сила: ${fmt(a.length*shipPow(i))})</div>${out?`<div class="text-xs text-amber-400">Поза базою: ${out}</div>`:""}<div class="flex flex-wrap gap-1 mt-1">${extra}</div></div></div>`}
+function sellStack(u,n){stack(u).filter(i=>!busy(i)).sort((a,b)=>shipPow(a)-shipPow(b)).slice(0,n).forEach(i=>{S.scrap+=sellVal(i);inside(i.u).forEach(g=>g.at=0);S.items=S.items.filter(x=>x!==i)});done()}
+function send(u,n){const a=stack(u).filter(i=>!busy(i)).map(i=>i.u),have=a.filter(x=>sq.includes(x));
+ if(n<0)sq=sq.filter(x=>!have.slice(n).includes(x));else for(const x of a.filter(x=>!sq.includes(x))){if(n<=0||!fits(x))break;sq.push(x);n--}render()}
+let showAll=false,ft="all";
+const shipRows=()=>C.s.map((d,t)=>({d,t,a:of("s").filter(i=>i.t===t)})).sort((x,y)=>y.d.r-x.d.r||x.t-y.t);
+const badge=r=>`<span class="text-xs border rounded px-1" style="color:${R[r][1]};border-color:${R[r][1]}">${R[r][0]}</span>`;
+const shipCells=(d,t,n)=>`<td>${ico({c:"s",t,r:d.r})}</td><td><b class="text-slate-100">${d.n}</b> ${badge(d.r)}${d.r>=4?' <span class="text-xs rounded px-1 bg-sky-900/60 text-sky-300">Капітальний</span>':""}</td><td>x${n}</td>`;
+const shipTable=(head,rows)=>`<div class="panel overflow-x-auto"><table class="mass w-full text-sm whitespace-nowrap"><thead class="text-left text-xs text-slate-400"><tr><th></th><th>Клас</th><th>Кількість</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+function fleetTable(){const all=of("s"),total=all.reduce((a,s)=>a+shipPow(s),0);
+ const rows=shipRows().filter(x=>showAll||x.a.length).map(({d,t,a})=>{const n=a.length,u=n?a[0].u:0,free=a.filter(i=>!busy(i)).length,val=n?sellVal(a[0]):0;
+  return`<tr class="border-t border-slate-700 ${n?"":"opacity-50"}">${shipCells(d,t,n)}<td>${fmt(d.w)}</td><td>${fmt(a.reduce((s,x)=>s+shipPow(x),0))}</td><td class="text-right">${btn("Продати 1",`sellStack(${u},1)`,!free,"sm")} ${btn("Продати все",`sellStack(${u},${free})`,!free,"sm")}<div class="text-xs text-slate-400">${n?`+${val} / +${val*free} нано`:""}${n>free?` · поза базою ${n-free}`:""}</div></td></tr>`}).join("");
+ return`<div class="flex flex-wrap justify-between items-center gap-2 mb-2"><p>Кораблів у флотилії: <b class="text-slate-100">${all.length}</b> · Бойова сила флоту: <b class="text-sky-400">${fmt(total)}</b></p>${btn(showAll?"Сховати відсутні класи":"Показати відсутні класи","showAll=!showAll;render()",0,showAll?"on":"")}</div>${rows?shipTable("<th>Базова сила</th><th>Загальна сила</th><th></th>",rows):"<p>Кораблів немає. Відкрийте контейнер Верфі.</p>"}`}
+function massTable(){const rows=shipRows().filter(x=>x.d.r<4&&x.a.length).map(({d,t,a})=>{const u=a[0].u,free=a.filter(i=>!busy(i)).length,q=a.filter(i=>sq.includes(i.u)).length,one=shipPow(a[0]),full=q>=free||sqPow()+one>fleetLimit();
+  return`<tr class="border-t border-slate-700">${shipCells(d,t,a.length)}<td>${fmt(one)}${plus(one-d.w,"тех.")}</td><td><span class="inline-block w-6 text-center">${q}</span> ${btn("−1",`send(${u},-1)`,!q,"sm")} ${btn("+1",`send(${u},1)`,full,"sm")} ${btn("+5",`send(${u},5)`,full,"sm")} ${btn("Макс",`send(${u},1e9)`,full,"sm")}</td></tr>`}).join("");
+ return`<h2 class="font-bold my-2">Масовий флот</h2>${rows?shipTable("<th>Сила 1</th><th>В ескадру</th>",rows):"<p>Масових кораблів немає.</p>"}`}
+/* планети: рядок, що розгортається */
+let openP=0;
+function expand(u){openP=openP===u?0:u;render()}
+// заповнює порожні слоти найприбутковішими саме для цієї планети будівлями
+function autoBuild(u){const p=by(u),free_=slots(p)-inside(u).length,here=b=>income({...b,at:u});
+ of("b").filter(b=>!b.at).sort((a,b)=>here(b)-here(a)||buildPow({...b,at:u})-buildPow({...a,at:u})).slice(0,Math.max(0,free_)).forEach(b=>b.at=u);done()}
+function stripPlanet(u){inside(u).forEach(b=>b.at=0);done()}
+function govBlock(p){const free_=freeLeaders(false).length;
+ return`<h4 class="text-xs font-bold text-amber-300 mb-1">Губернатор планети</h4>${leaderOf(p.u)?leaderSlot(p.u,false):`<button type="button" onclick="openLeader(${p.u})" class="w-full rounded-lg border-2 border-dashed border-slate-700 hover:border-amber-400 hover:bg-slate-800/40 px-3 py-2 text-sm">+ Призначити губернатора <span class="text-xs text-slate-400">· доступно: ${free_}</span></button>`}`}
+function planetRow(p,limitReached){const d=def(p),col=R[p.r][1],bs=inside(p.u),n=slots(p),open=openP===p.u;
+ const quick=p.on?btn("Авто-забудова",`autoBuild(${p.u})`,bs.length>=n||!of("b").some(b=>!b.at),"sm !bg-sky-500/15 hover:!bg-sky-500/25 !border-sky-500/40 text-sky-300")+(bs.length?btn("Зняти все",`stripPlanet(${p.u})`,0,"sm !bg-rose-500/15 hover:!bg-rose-500/25 !border-rose-500/40 text-rose-300"):""):"";
+ const head=`<div class="flex flex-wrap items-center gap-2 px-3 py-1.5"><button class="flex flex-1 min-w-[240px] items-center gap-3 text-left" onclick="expand(${p.u})" aria-expanded="${open}"><span class="text-slate-400 w-3">${open?"▾":"▸"}</span><span class="ico shrink-0" style="color:${col}">${d.imageUrl?`<img src="${d.imageUrl}" alt="">`:`<svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">${ICON.p}</svg>`}</span><span class="flex-1 min-w-0"><b class="text-slate-100">${d.n}</b> <span class="text-xs border rounded px-1" style="color:${col};border-color:${col}">${R[p.r][0]}</span>${leaderOf(p.u)?` <span class="text-xs text-amber-300">· ${def(leaderOf(p.u)).n}</span>`:""}${mono(p)?` <span class="inline-block rounded-full border border-emerald-500 bg-emerald-900/60 px-2 text-xs font-bold text-emerald-300">Моно-забудова (${BC[mono(p)]}): +${C.synergy*100}%</span>`:""}<span class="block text-xs text-slate-400">+${Math.round(d.v*100)}% ${BC[d.b]}, слоти ${bs.length}/${n}, ${p.on?`<b class="text-emerald-400">+${planetTotal(p).toFixed(2)} кр/с</b> (база ${planetBase(p).toFixed(2)})`:`базовий дохід ${planetBase(p).toFixed(2)} кр/с`}</span></span></button><div class="flex flex-wrap gap-1 ml-auto">${quick}${btn(p.on?"Деактивувати":"Активувати",`toggle(${p.u})`,!p.on&&limitReached,!p.on&&!limitReached?"sm !bg-emerald-500/20 hover:!bg-emerald-500/30 !border-emerald-400 text-emerald-300 font-semibold shadow-md shadow-emerald-500/25":"sm")}</div></div>`;
+ if(!open)return`<div class="border-b border-slate-700 last:border-0">${head}</div>`;
+ const cells=Array.from({length:n},(_,k)=>{const x=bs[k];if(!x)return emptySlot("Побудувати",of("b").filter(y=>!y.at).length,`openBuild(${p.u})`);
+  return`<div class="border border-slate-600 border-l-4 rounded-lg bg-[#0b1120] p-2 text-sm flex flex-col gap-1" style="border-left-color:${R[x.r][1]}"><div class="leading-tight"><b class="text-slate-100">${def(x).n}</b> <span class="text-xs" style="color:${R[x.r][1]}">${R[x.r][0]} р.${x.l}</span></div><div class="flex flex-wrap items-center gap-x-3"><b class="${p.on?"text-emerald-400":"text-slate-500"}">+${income(x).toFixed(2)} кр/с</b><b class="${p.on?"text-sky-400":"text-slate-500"}">Сила ${fmt(buildPow(x))}</b>${def(x).c===d.b?'<span class="rounded border border-emerald-600 px-1 text-[10px] text-emerald-300">Бонус планети</span>':""}</div><div class="flex gap-1 mt-auto">${btn(x.l>=C.upgrade.max?"Макс.":`Прокачати (${upCost(x)})`,`upgrade(${x.u})`,x.l>=C.upgrade.max||S.scrap<upCost(x),"sm")}${btn("Зняти",`detach(${x.u})`,0,"sm")}</div></div>`}).join("");
+ return`<div class="border-b border-slate-700 last:border-0 bg-slate-800/40">${head}<div class="px-3 pb-3 space-y-2"><div class="max-w-md">${govBlock(p)}</div>${p.on?"":'<p class="text-xs text-amber-400">Планета неактивна: дохід і сила будівель не враховуються.</p>'}<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">${cells}</div></div></div>`}
+const ico=i=>`<span class="ico shrink-0" style="color:${R[i.r][1]}">${def(i).imageUrl?`<img src="${def(i).imageUrl}" alt="">`:`<svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">${ICON[i.c]}</svg>`}</span>`;
+const groups=a=>Object.values(a.reduce((g,x)=>{const k=x.t+"-"+x.r+"-"+x.l;(g[k]=g[k]||[]).push(x);return g},{}));
+const emptySlot=(label,free,act,off)=>`<button type="button" onclick="${act}" ${off?"disabled":""} class="border-2 border-dashed border-slate-700 enabled:hover:border-sky-400 enabled:hover:bg-slate-800/40 rounded-lg p-3 flex flex-col items-center justify-center cursor-pointer transition-all min-h-[84px] disabled:opacity-40 disabled:cursor-not-allowed"><span class="text-2xl leading-none text-sky-400">+</span><span class="text-sm">${label}</span><span class="text-xs text-slate-400">Доступно: ${free}</span></button>`;
+const choice=(y,count,extra,right,act)=>`<button type="button" onclick="${act}" class="w-full flex items-center gap-3 text-left rounded-lg bg-[#0b1120] border border-slate-700 border-l-4 p-2 hover:bg-slate-800 transition-all" style="border-left-color:${R[y.r][1]}">${ico(y)}<span class="flex-1 min-w-0"><b class="text-slate-100">${def(y).n}</b>${count>1?` <span class="text-slate-400">x${count}</span>`:""}<span class="block text-xs" style="color:${R[y.r][1]}">${R[y.r][0]}, р.${y.l}</span>${extra}</span><span class="text-right shrink-0">${right}</span></button>`;
+const picker=(title,cards,empty)=>show(`<div class="panel w-full max-w-lg max-h-[85vh] flex flex-col gap-2"><div class="flex justify-between items-center gap-2"><b>${title}</b>${btn("Закрити","hide()",0,"sm")}</div><div class="overflow-auto min-h-0 space-y-2">${cards.join("")||`<p class="text-slate-400">${empty}</p>`}</div></div>`);
+function openBuild(u){const p=by(u),d=def(p),here=y=>income({...y,at:u});
+ const list=groups(of("b").filter(x=>!x.at)).sort((a,b)=>here(b[0])-here(a[0])||buildPow(b[0])-buildPow(a[0]));
+ picker(`Побудувати: ${d.n}`,list.map(a=>{const y=a[0];return choice(y,a.length,`<span class="inline-block rounded border border-slate-600 px-1 text-xs text-slate-300 mr-1">${BC[def(y).c]}</span>`+(def(y).c===d.b?`<span class="inline-block rounded bg-emerald-900/70 border border-emerald-600 px-1 text-xs text-emerald-300">Бонус +${Math.round(d.v*100)}%</span>`:""),`<span class="block text-lg font-bold text-emerald-400">+${here(y).toFixed(2)} кр/с</span><span class="block font-bold text-sky-400">Сила ${fmt(buildPow(y))}</span>`,`attach(${y.u},${u});hide()`)}),"Вільних будівель немає. Відкрийте контейнер «Колонізація».")}
+// приріст сили корабля від модуля: разом із технологіями обладнання та суднобудування
+const gearGain=(g,s=g.at&&by(g.at))=>gearPow(g)*(s?(1+admBonus(s.u,g))*syn(secSync(s.u,def(g).k))*shipMul(s):shipMul({r:4})),num=v=>+v.toFixed(1);
+const gearTech=(g,s)=>gearGain(g,s)-def(g).w*lm(g);
+const freeGear=k=>of("g").filter(y=>!y.at&&def(y).k===k);
+function openModule(u,k){const s=by(u);if(busy(s))return;
+ picker(`${def(s).n}: слот ${SL[k]}`,groups(freeGear(k)).sort((a,b)=>gearPow(b[0])-gearPow(a[0])).map(a=>{const y=a[0],t=gearTech(y,s);return choice(y,a.length,`<span class="block text-xs text-slate-400">${def(y).t}</span>`,`<span class="block font-bold text-sky-400">Сила: +${num(gearGain(y,s))}</span>${t>.04?`<span class="block text-xs text-teal-300">(+${num(t)} від бонусів)</span>`:""}`,`attach(${y.u},${u});hide()`)}),`Немає вільних модулів для слота ${SL[k]}.`)}
+// тактичний док капітальних кораблів
+let capSel=0;
+const SECTION={M:"Основне озброєння (Main)",S:"Додаткове озброєння (Secondary)",D:"Захисні системи (Defense)"};
+const bigArt=(i,size,icon)=>`<span class="${size} shrink-0 rounded-lg border-2 bg-[#0b1120] grid place-items-center overflow-hidden" style="border-color:${R[i.r][1]};color:${R[i.r][1]}">${def(i).imageUrl?`<img src="${def(i).imageUrl}" alt="" class="w-full h-full object-contain">`:`<svg width="${icon}" height="${icon}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4">${ICON[i.c]}</svg>`}</span>`;
+function selectCap(u){capSel=u;render()}
+function autoEquip(u){const s=by(u);if(busy(s))return;const o=slots(s);
+ for(const k in SL)freeGear(k).sort((a,b)=>gearPow(b)-gearPow(a)).slice(0,Math.max(0,o[k]-inside(u).filter(g=>def(g).k===k).length)).forEach(g=>g.at=u);done()}
+function stripAll(u){if(busy(by(u)))return;inside(u).forEach(g=>g.at=0);done()}
+function capDock(list){const caps=[...list].sort((a,b)=>shipPow(b)-shipPow(a)||b.r-a.r),s=caps.find(x=>x.u===capSel)||caps[0];capSel=s.u;
+ const o=slots(s),g=inside(s.u),lock=busy(s),total=Math.floor(shipPow(s)),base=def(s).w,mods=Math.round(g.reduce((a,x)=>a+def(x).w*lm(x),0)),tec=total-base-mods;
+ const canAuto=!lock&&Object.keys(SL).some(k=>o[k]>g.filter(x=>def(x).k===k).length&&freeGear(k).length);
+ const registry=caps.map(x=>`<button type="button" onclick="selectCap(${x.u})" aria-pressed="${x===s}" class="w-full flex items-center gap-3 text-left rounded-lg border p-2 ${x===s?"border-sky-400 bg-slate-800/80":"border-slate-700 bg-[#0b1120] hover:border-slate-500"}">${bigArt(x,"w-12 h-12",30)}<span class="flex-1 min-w-0"><b class="block text-slate-100 leading-tight">${def(x).n}</b>${badge(x.r)}<span class="flex justify-between text-sm mt-1"><span class="text-sky-400 font-bold">${fmt(shipPow(x))}</span><span class="${busy(x)?"text-amber-400":"text-emerald-400"}">${busy(x)?state(x):"Готовий"}</span></span></span></button>`).join("");
+ const module=(m,k)=>`<div class="rounded-lg border bg-[#0b1120] p-2 flex flex-col gap-1" style="border-color:${R[m.r][1]}"><div class="flex gap-2">${bigArt(m,"w-10 h-10",26)}<div class="min-w-0"><b class="block text-sm text-slate-100 leading-tight">${def(m).n}</b><span class="block text-xs text-slate-400">${def(m).t}, р.${m.l} · <span class="font-bold text-sky-400">+${num(gearGain(m))}</span></span></div></div><div class="flex flex-wrap gap-1 mt-auto">${btn(m.l>=C.upgrade.max?"Макс.":`Прокачати (${upCost(m)})`,`upgrade(${m.u})`,m.l>=C.upgrade.max||S.scrap<upCost(m),"sm")}${btn("Зняти",`detach(${m.u})`,lock,"sm")}</div></div>`;
+ const bays=Object.keys(SL).map(k=>{const have=g.filter(x=>def(x).k===k);return`<section><h3 class="font-bold text-slate-200 border-b border-slate-700 pb-1 mb-2">${SECTION[k]} <span class="text-sm font-normal text-slate-400">${have.length}/${o[k]}</span>${secSync(s.u,k)?` <span class="inline-block rounded-full border border-teal-500 bg-teal-900/50 px-2 text-xs text-teal-300">Синергія сету (${secSync(s.u,k)}): +${C.synergy*100}% сили</span>`:""}</h3><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${Array.from({length:o[k]},(_,n)=>have[n]?module(have[n],k):emptySlot(`+ ${SL[k]}`,freeGear(k).length,`openModule(${s.u},'${k}')`,lock)).join("")}</div></section>`}).join("");
+ return`<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"><aside class="panel lg:col-span-4"><h2 class="font-bold text-slate-100">Реєстр капітальних кораблів</h2><p class="text-sm text-slate-400 mb-2">Кораблів: ${caps.length} · сумарна сила: <b class="text-sky-400">${fmt(caps.reduce((a,x)=>a+shipPow(x),0))}</b></p><div class="space-y-2 lg:max-h-[70vh] overflow-y-auto">${registry}</div></aside>
+ <div class="panel lg:col-span-8 space-y-4" style="border-top:3px solid ${R[s.r][1]}"><div class="flex flex-wrap items-center gap-4">${bigArt(s,"w-28 h-28",76)}<div class="flex-1 min-w-[200px]"><h2 class="text-2xl font-bold text-slate-100">${def(s).n}</h2>${badge(s.r)}${lock?` <span class="text-sm text-amber-400">${state(s)}: модулі заблоковано</span>`:""}${s.rep>0?" "+btn(`Миттєвий ремонт (${C.pvp.repairCost} 💎)`,`repairNow(${s.u})`,S.crystals<C.pvp.repairCost,"sm !border-purple-500 text-purple-300"):""}<p class="mt-2 text-sm">База: ${fmt(base)} + Модулі: +${fmt(mods)} + Технології, Адмірал, синергія: +${fmt(tec)} = <b class="text-xl text-sky-400">${fmt(total)}</b></p></div><div class="flex flex-col gap-2">${btn("Авто-спорядити",`autoEquip(${s.u})`,!canAuto,"!py-2 !border-sky-500 font-bold")}${btn("Зняти все",`stripAll(${s.u})`,lock||!g.length,"!py-2")}</div></div><section><h3 class="font-bold text-amber-300 border-b border-slate-700 pb-1 mb-2">Адмірал</h3><div class="max-w-sm">${leaderSlot(s.u,lock)}</div></section>${bays}</div></div>`}
+const upBtn=i=>btn(i.l>=10?"Макс. рівень":`Прокачати (${upCost(i)} нано)`,`upgrade(${i.u})`,i.l>=10||S.scrap<upCost(i));
+const grid=a=>`<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${a.join("")||'<p>Порожньо. Відкрийте контейнер, щоб отримати предмети.</p>'}</div>`;
+
+function upgrade(u){const i=by(u);if(i.l>=10||S.scrap<upCost(i))return;S.scrap-=upCost(i);i.l++;done()}
+function sell(u){const i=by(u);if(busy(i))return;S.scrap+=sellVal(i);inside(u).forEach(x=>x.at=0);S.items=S.items.filter(x=>x!==i);sq=sq.filter(x=>x!==u);done()}
+function toggle(u){const p=by(u);if(!p.on&&of("p").filter(x=>x.on).length>=planetLimit())return;p.on=p.on?0:1;done()}
+function attach(u,host){if(!u)return;by(+u).at=host;done()}
+function detach(u){by(u).at=0;done()}
+function done(){save();render()}
+// після будь-яких змін повертає в інвентар те, що лишилося без господаря або без слота
+function tidy(){const ids=new Set(S.items.map(i=>i.u));S.items.forEach(i=>{if(i.at&&!ids.has(i.at))i.at=0});
+ of("p").forEach(p=>inside(p.u).slice(slots(p)).forEach(b=>b.at=0));
+ of("s").filter(s=>flag(s)&&!busy(s)).forEach(s=>{const o=slots(s);for(const k in SL)inside(s.u).filter(g=>def(g).k===k).slice(o[k]).forEach(g=>g.at=0)})}
+
+const unlockAt=(box,kind)=>box==="col"&&kind==="basic"?0:(box==="col"||box==="yard"&&kind==="basic")?C.unlock.early:C.unlock.all;
+const unlocked=(box,kind)=>S.colOpened>=unlockAt(box,kind);
+function drop(box,kind){if(box==="col"&&kind==="basic")S.colOpened++;
+ const sure=box==="col"&&kind==="basic"&&S.colOpened===C.planetGuarantee&&!S.gotPlanet;
+ const c=box==="col"?(sure||Math.random()<C.colPlanetChance?"p":"b"):rnd(BOX[box][1]),r=roll(C.crates[kind][box==="yard"?"shipOdds":box==="sci"&&kind==="plus"?"sciOdds":"odds"]),it=c==="t"?grantTech(r,kind==="plus"):add(c,pickT(c,r),r);if(box==="col"&&kind==="basic"&&it.c==="p")S.gotPlanet=1;
+ return it}
+// масове відкриття ×10
+let ten=[],tenBox=["col","basic"];
+function openTen(box,kind){const cost=price(kind)*10;if(!unlocked(box,kind)||S.credits<cost)return;S.credits-=cost;tenBox=[box,kind];
+ ten=Array.from({length:10},()=>{const it=drop(box,kind);return{it,sold:false,fresh:it.c==="t"?!it.dup&&techTotal(def(it).e)===1:S.items.filter(x=>x.c===it.c&&x.t===it.t).length===1}}).sort((a,b)=>b.it.r-a.it.r);
+ save();render();show(`<div class="panel text-center w-72"><svg class="spin mx-auto" width="64" height="64" viewBox="0 0 32 32" fill="none" stroke="#7dd3fc">${ICON.t}</svg><p>Відкриваємо 10 контейнерів…</p></div>`);setTimeout(()=>showTen(true),800)}
+function tenShort(it){const d=def(it);if(it.c==="l")return`${it.t===1?"Адмірал":"Губернатор"}: ${it.bon.length||1} бон.`;if(it.c==="s")return`Сила +${fmt(shipPow(it))}`;if(it.c==="g")return`Сила +${num(gearPow(it))}`;if(it.c==="b")return`+${income(it).toFixed(2)} кр/с`;if(it.c==="p")return`+${planetBase(it).toFixed(2)} кр/с`;
+ return it.dup?`+${C.limitDupScrap} нано`:d.kind==="limit"?"+1 рівень":d.kind==="crit"?`+${C.critPerCopy*100}% шанс ×2`:`${d.e==="upcost"||d.e==="expSpeed"?"−":"+"}${pct2(C.chipBonus[it.r])}`}
+const sellable=x=>!x.sold&&by(x.it.u)&&canSell(x.it);
+function tenSellList(list){for(const x of list){if(!sellable(x))continue;S.scrap+=sellVal(x.it);S.items=S.items.filter(i=>i.u!==x.it.u);x.sold=true}done();showTen()}
+function showTen(first){const top=first?0:$("tenlist")?.scrollTop||0,[box,kind]=tenBox||[],chest=box==="chest",exp=box==="exp",cost=box&&!chest&&!exp?price(kind)*10:0;
+ const cards=ten.map((x,n)=>{const it=x.it,col=R[it.r][1];return`<div class="relative flex flex-col items-center gap-1 rounded-lg border-2 bg-[#0b1120] p-2 text-center ${x.sold?"opacity-40":""}" style="border-color:${col};background:linear-gradient(180deg,${col}24 0%,#0b1120 100%);box-shadow:0 0 ${it.r>=3?18+it.r*3:8}px ${col}${it.r>=3?"99":"44"},inset 0 0 18px ${col}1a">${x.fresh?'<span class="absolute -top-2 rounded bg-emerald-500 px-1 text-[10px] font-bold text-slate-950">НОВИЙ!</span>':""}${bigArt(it,"w-14 h-14",36)}<b class="text-sm leading-tight text-slate-100">${def(it).n}</b>${badge(it.r)}<span class="text-sm font-bold text-sky-300">${tenShort(it)}</span><div class="mt-auto w-full">${it.c==="t"?'<span class="text-xs text-slate-400">Вже діє</span>':x.sold?'<span class="text-xs text-slate-400">Продано</span>':sellable(x)?btn(`Продати (+${sellVal(it)} нано)`,`tenSellList([ten[${n}]])`,0,"sm w-full"):""}</div></div>`}).join("");
+ show(`<div role="dialog" aria-modal="true" aria-label="Результати десяти контейнерів" class="${first?"pop ":""}w-full max-w-4xl max-h-[92vh] flex flex-col rounded-xl border border-slate-600 bg-[#151f32]"><h2 class="text-xl font-bold text-slate-100 text-center p-3 border-b border-slate-700">${exp?"Контейнер уламків ×10":chest?"Скриня Предтеч ×10":box?`${BOX[box][0]}: ${C.crates[kind].name} ×10`:`Кузня: отримано предметів — ${ten.length}`}</h2><div id="tenlist" class="overflow-y-auto min-h-0 p-4"><div class="grid grid-cols-2 sm:grid-cols-5 gap-3">${cards}</div></div><div class="p-3 border-t border-slate-700 space-y-2">${chest?btn(`Відкрити ще ×10 (${C.chest.ten} 💎) · є ${S.crystals}`,"openChest(10)",S.crystals<C.chest.ten,"w-full !py-3 !border-purple-500 font-bold"):""}${exp?btn(`Відкрити ще ×10 · є ${S.expCrates}`,"openCrate(10)",S.expCrates<10,"w-full !py-3 !border-amber-400 font-bold"):""}${box&&!chest&&!exp?`<button type="button" class="w-full rounded-lg py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-lg shadow-amber-500/20 disabled:opacity-40 disabled:cursor-not-allowed" data-cost="${cost}" onclick="openTen('${box}','${kind}')" ${S.credits<cost?"disabled":""}>Відкрити ще ×10 (${fmt(cost)} кр.)</button><div class="text-xs text-center text-slate-400">Залишок: <span id="bal">${fmt(S.credits)}</span> кр.</div>`:""}${btn("Забрати все","hide()",0,"w-full !py-2")}</div></div>`);
+ $("tenlist").scrollTop=top}
+function openBox(box,kind){const cost=price(kind);if(!unlocked(box,kind)||S.credits<cost)return;S.credits-=cost;
+ const it=drop(box,kind);save();render();
+ show(`<div class="panel text-center w-72"><svg class="spin mx-auto" width="64" height="64" viewBox="0 0 32 32" fill="none" stroke="#7dd3fc">${ICON.t}</svg><p>Відкриваємо контейнер…</p></div>`);
+ setTimeout(()=>reveal(it,box,kind),800)}
+const TYPE={l:"Лідер",s:"Корабель",p:"Планета",b:"Будівля",g:"Модуль",t:"Технологія"};
+const canSell=it=>it.c!=="t"&&!(it.c==="l"&&it.t===2)&&!("ps".includes(it.c)&&of(it.c).length===1);
+// опис дії технології для гравця, складений з поля d
+const techAbout=d=>d.d.replace(/^сила /,"збільшує силу ").replace(/^дохід /,"збільшує дохід ").replace(/^нагорода /,"збільшує нагороду ").replace(/^шанс /,"збільшує шанс ").replace(/^скорочення часу/,"скорочує час").replace(/^нано-деталі/,"збільшує кількість нано-деталей").replace(/^дешевша прокачка/,"здешевлює прокачку").replace(/^\+/,"додає +");
+function revealStats(it){const d=def(it);
+ if(it.c==="l")return[["Роль",it.t===1?"Адмірал":"Губернатор"],["Бонуси",leaderText(it)]];
+ if(it.c==="s"){const o=slots(it);return[["Сила",`+${fmt(shipPow(it))}`],flag(it)?["Слоти",`${o.M} Main / ${o.S} Sec / ${o.D} Def`]:["Клас","Масовий флот"]]}
+ if(it.c==="p")return[["Слоти будівель",d.s],["Спеціалізація",`+${Math.round(d.v*100)}% ${BC[d.b]}`],["Базовий дохід",`+${planetBase(it).toFixed(2)} кр/с`]];
+ if(it.c==="b")return[["Дохід",`+${income(it).toFixed(2)} кр/с`],["Сила",`+${fmt(buildPow(it))}`],["Категорія",BC[d.c]]];
+ if(it.c==="g")return[["Сила",`+${fmt(gearPow(it))}`],["Слот",SL[d.k]],["Тип",d.t]];
+ if(it.dup)return[["Розібрано",`+${C.limitDupScrap} нано-деталей`]];
+ return d.kind==="chip"?[["Бонус чипа",`${d.e==="upcost"||d.e==="expSpeed"?"−":"+"}${pct2(C.chipBonus[it.r])}`],["Разом",effect(d)]]:[["Разом",effect(d)]]}
+function revealStatus(it){if(it.c==="l")return`<span class="rounded-full border border-emerald-500 px-3 py-0.5 text-sm font-bold text-emerald-300">НОВИЙ ЛІДЕР</span>`;if(it.c==="t"){const d=def(it),n=techTotal(d.e),chip=t=>`<span class="rounded-full border border-sky-500 px-3 py-0.5 text-sm font-bold text-sky-300">${t}</span>`;
+ return chip(it.dup?`Максимальний рівень: розібрано на ${C.limitDupScrap} Нано-деталей`:d.kind==="limit"?`Рівень підвищено: Рів. ${n-1} → Рів. ${n}`:n===1?"НОВА ТЕХНОЛОГІЯ":`Зібрано: ${n} шт.`)+`<span class="text-xs text-slate-400 w-full">Вже діє</span>`}const same=S.items.filter(x=>x.c===it.c&&x.t===it.t),n=same.length,chip=(t,c)=>`<span class="rounded-full border px-3 py-0.5 text-sm font-bold ${c}">${t}</span>`,out=[];
+ if(n===1)out.push(chip("НОВИЙ ПРЕДМЕТ","border-emerald-500 bg-emerald-900/60 text-emerald-300"));
+ else out.push(chip(`У колекції: ${n} шт.`,"border-slate-600 text-slate-300"));
+ if(it.c==="t")out.push(chip(n===1?"Вивчено: Рів. 1":n>10?"Максимальний рівень: 10":`Рівень підвищено: Рів. ${n-1} → Рів. ${n}`,"border-sky-500 text-sky-300"));
+ if(same.filter(x=>x.r===it.r&&free(x)).length>=3)out.push(chip("Доступна переплавка в Кузні!","border-amber-500 text-amber-300"));
+ return out.join("")}
+// box і kind задані лише для контейнерів; після Кузні кнопки «Відкрити ще раз» немає
+function reveal(it,box,kind){const d=def(it),col=R[it.r][1],glow=it.r>=3?`0 0 ${20+it.r*10}px ${col}aa`:`0 0 18px ${col}55`,cost=box&&box!=="chest"&&box!=="exp"?price(kind):0;
+ show(`<div role="dialog" aria-modal="true" aria-label="Отриманий предмет" class="pop w-full max-w-md max-h-[92vh] overflow-y-auto rounded-xl border-2 bg-[#151f32] shadow-lg text-center" style="border-color:${col};background:linear-gradient(180deg,${col}24 0%,#0b1120 100%);box-shadow:${glow},inset 0 0 18px ${col}1a">
+ <div class="py-2 font-bold tracking-widest uppercase text-[#0b1120]" style="background:${col}">★ ${R[it.r][0]} ★</div><div class="p-5 flex flex-col items-center gap-3"><div class="text-xs uppercase tracking-widest text-slate-400">${TYPE[it.c]}</div>
+ <div class="w-24 h-24 rounded-lg border-2 bg-[#0b1120] grid place-items-center overflow-hidden" style="border-color:${col};color:${col};box-shadow:inset 0 0 24px ${col}55">${d.imageUrl?`<img src="${d.imageUrl}" alt="" class="w-full h-full object-contain">`:`<svg width="64" height="64" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.3">${ICON[it.c]}</svg>`}</div>
+ <h2 class="text-2xl font-bold text-slate-100">${d.n}</h2>${it.c==="t"?`<p class="text-sm text-slate-300 -mt-1">Ефект: ${techAbout(d)}</p>`:""}<div class="flex flex-wrap justify-center gap-2 w-full">${revealStats(it).map(([k,v])=>`<div class="flex-1 min-w-[110px] rounded-lg border border-slate-700 bg-[#0b1120] px-3 py-2"><div class="text-xs text-slate-400">${k}</div><div class="font-bold text-slate-100">${v}</div></div>`).join("")}</div><div class="flex flex-wrap justify-center gap-2">${revealStatus(it)}</div>
+ ${lastForge&&!box&&lastForge.u===it.u?btn(`Перекинути нагороду (${C.cost.reroll} Кристалів) · є ${S.crystals}`,"reroll()",S.crystals<C.cost.reroll,"w-full !border-purple-500 text-purple-300"):""}${box==="chest"?btn(`Відкрити ще Скриню (${C.chest.price} 💎) · є ${S.crystals}`,"openChest(1)",S.crystals<C.chest.price,"w-full !py-3 !border-purple-500 font-bold"):""}
+ ${box==="exp"?btn(`Відкрити ще · є ${S.expCrates}`,"openCrate(1)",!S.expCrates,"w-full !py-3 !border-amber-400 font-bold"):""}${box&&box!=="chest"&&box!=="exp"?`<button type="button" class="w-full rounded-lg py-3 text-base bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-lg shadow-amber-500/20 disabled:opacity-40 disabled:cursor-not-allowed" data-cost="${cost}" onclick="openBox('${box}','${kind}')" ${S.credits<cost?"disabled":""}>Відкрити ще раз (${fmt(cost)} кр.)</button><div class="text-xs text-slate-400 -mt-2">Залишок: <span id="bal">${fmt(S.credits)}</span> кр.</div>`:""}<div class="grid grid-cols-2 gap-2 w-full">${canSell(it)?`<button type="button" class="rounded-lg border py-2 bg-slate-800 hover:bg-rose-950/60 border-slate-700 hover:border-rose-500/50 text-slate-300 text-sm" onclick="sell(${it.u});hide()">Продати (+${sellVal(it)} нано)</button>`:""}<button type="button" class="rounded-lg border border-slate-700 py-2 bg-slate-800/60 hover:bg-slate-800 text-slate-300 text-sm ${canSell(it)?"":"col-span-2"}" onclick="hide()">Забрати</button></div></div></div>`)}
+function show(h){reportOpen=false;modalKind="";$("modal").onclick=null;$("modal").innerHTML=h;$("modal").style.display="grid"}
+function hide(){reportOpen=false;modalKind="";$("modal").style.display="none"}
+let rf="all",lt="power";
+const foeName=i=>"Імперія ШІ №"+(i+1);
+function ladder(filter,table){delete S.badges.rank;put("v_dot","");rf=filter||rf;lt=table||lt;const glory=lt==="glory",me=glory?S.glory:power();
+ const all=[{n:"Ваша імперія",p:me,me:true},...S.ai.map((p,i)=>({n:foeName(i),p:glory?foeGlory(i):p,i}))].sort((a,b)=>b.p-a.p||(b.me?1:0)-(a.me?1:0)).map((x,k)=>({...x,pos:k+1}));
+ const at=all.findIndex(x=>x.me),next=all[at-1],list=rf==="top"?all.slice(0,10):rf==="near"?all.slice(Math.max(0,at-5),at+6):all,medal=["bg-amber-400 text-slate-900","bg-slate-300 text-slate-900","bg-orange-700 text-white"],unit=glory?"Очок Слави":"Сили Імперії";
+ show(`<div role="dialog" aria-modal="true" aria-label="Галактичний рейтинг імперій" class="panel max-w-2xl w-full max-h-[85vh] flex flex-col gap-2"><div class="flex justify-between items-center gap-2"><h2 class="text-xl font-bold text-slate-100">Галактичний рейтинг імперій</h2><button type="button" onclick="hide()" aria-label="Закрити" class="btn !text-2xl !px-3 leading-none">✕</button></div><div class="flex flex-wrap gap-1">${btn("Загальний рейтинг (Сила)","ladder(null,'power')",0,glory?"":"on")}${btn("Зала Слави (PvP)","ladder(null,'glory')",0,glory?"on":"")}${btn("Тест: Імітувати напад на мене","testAttack()",!!S.incoming,"ml-auto !border-rose-500 text-rose-300")}</div>${pvpProgress()}<div class="rounded-lg border border-sky-700 bg-sky-950/40 p-2 text-sm">${next?`Ваша позиція: <b>${at+1}</b>. Щоб обігнати «${next.n}», не вистачає <b class="text-sky-400">${fmt(next.p-me+1)}</b> ${unit}.`:"Вітаємо! Ви на 1-му місці в галактиці."}</div><div class="flex flex-wrap gap-1">${[["all",`Усі (${all.length})`],["top","Топ-10"],["near","Сусіди (±5 місць)"]].map(([k,n])=>btn(n,`ladder('${k}')`,0,rf===k?"on":"")).join("")}</div><div class="overflow-y-auto min-h-0"><table class="w-full text-sm border-separate border-spacing-y-1"><thead class="text-xs text-slate-400 text-left"><tr><th class="px-2">Місце</th><th>Імперія</th><th class="text-right">${glory?"Слава":"Сила"}</th><th class="text-right px-2">Різниця</th></tr></thead><tbody>${list.map(x=>{const d=x.p-me,c=x.me?"bg-sky-950/50 border-y border-sky-500":"bg-[#0b1120]",on=x.me||online(x.i),pr=x.me?prem():foePrem(x.i);
+ return`<tr ${x.me?"":`class="cursor-pointer hover:brightness-150" onclick="playerCard(${x.i},'ladder()')"`}><td class="px-2 py-1 ${c}"><span class="inline-grid place-items-center w-7 h-7 rounded-full font-bold ${medal[x.pos-1]||""}">${x.pos}</span></td><td class="${c}"><span class="inline-block w-2 h-2 rounded-full mr-1 ${on?"bg-emerald-400":"bg-slate-500"}" title="${on?"Онлайн":"Офлайн"}"></span>${x.me?`<b class="text-sky-300">${x.n}</b>`:`<button type="button" class="hover:underline">${x.n}</button>`}${pr?' <span class="rounded bg-amber-400 text-slate-950 text-xs font-bold px-1">👑 PREM</span>':""}</td><td class="${c} text-right">${fmt(x.p)}</td><td class="${c} text-right px-2 ${d>0?"text-rose-400":d<0?"text-emerald-400":""}">${x.me?"—":(d>0?"+":d<0?"-":"")+fmt(Math.abs(d))}</td></tr>`}).join("")}</tbody></table></div></div>`);
+ $("modal").onclick=e=>{if(e.target===$("modal"))hide()}}
+
+/* ===== PvP та пошта ===== */
+function pvpInit(){for(const[k,v]of Object.entries({mail:[],raids:[],foe:{},glory:0,energy:C.pvp.energy,energyAt:Date.now(),myShield:0,incoming:null,freeBoxes:{},expCrates:0,depth:[{max:1,wins:0},{max:1,wins:0},{max:1,wins:0}],forgeSeen:[],messages:{},msgUnread:{},globalChat:[],chatUnread:0,chatAt:0,badges:{col:1,fleet:1,exp:1,sci:1,inv:1,forge:1,shop:1,rank:1}}))if(S[k]===undefined)S[k]=v}
+// стабільні «випадкові» властивості суперників
+const hash=(a,b)=>{const x=Math.sin(a*127.1+b*311.7+1)*43758.5453;return x-Math.floor(x)};
+const hourNow=()=>Math.floor(Date.now()/36e5),foe=i=>S.foe[i]||(S.foe[i]={});
+const online=i=>hash(i,Math.floor(Date.now()/6e5))<.4,foePrem=i=>hash(i,3)<.15;
+const foeDef=i=>Math.round(S.ai[i]*(.5+hash(i,7)*.4));
+const foeGlory=i=>Math.floor(hash(i,11)*(i+1)*6)+(S.foe[i]?.glory||0);
+const foeCredits=i=>{const f=S.foe[i]||{};return Math.max(0,Math.round((S.ai[i]*(1+hash(i,hourNow())*4)+1000)/10)-(f.lootHour===hourNow()?f.looted:0))};
+const randomFoe=()=>Math.random()*S.ai.length|0,between=([a,b])=>a+Math.random()*(b-a);
+const maxEnergy=()=>prem()?C.pvp.premEnergy:C.pvp.energy;
+function regen(){const step=C.pvp.energyHours*36e5,now=Date.now();if(S.energy>=maxEnergy()){S.energyAt=now;return}while(now-S.energyAt>=step&&S.energy<maxEnergy()){S.energy++;S.energyAt+=step;if(pvpOpen())mark("rank")}}
+const state=i=>{const host=i.rep>0?i:i.at&&by(i.at);if(host&&host.rep>0)return`Ремонт ${mmss(host.rep)}`;return S.raids.some(r=>r.ships.includes(i.u)||r.ships.includes(i.at))?"У рейді":"В експедиції"};
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return`${String(s/60|0).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`};
+function mail(cat,title,html,extra={}){S.mail.unshift({id:S.id++,at:Date.now(),cat,title,html,read:0,...extra});S.mail.length=Math.min(S.mail.length,60)}
+function scanAlert(i){mail("battle",`${foeName(i)} просканувала вашу імперію`,`<p>Ворожий зонд побував у вашому секторі. Варто подбати про флот і кредити.</p>`,{kind:"warn",foe:i})}
+let mailFilter="all",modalKind="",cardBack="ladder()";
+const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const hm2=t=>new Date(t).toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"});
+const KIND={win:["border-emerald-500","bg-emerald-500/10","🏆"],loss:["border-rose-500","bg-rose-500/10","💥"],scan:["border-cyan-500","bg-cyan-500/10","📡"],warn:["border-amber-500","bg-amber-500/10","⚠️"],msg:["border-indigo-500","bg-indigo-500/10","✉️"],info:["border-slate-500","bg-slate-500/10","🛰️"]};
+// для листів зі старих збережень тип визначається за заголовком
+const mailKind=m=>m.kind||(/Перемога|Успіх/.test(m.title)?"win":/Поразка|Катастрофа|Вхідна атака/.test(m.title)?"loss":/зонда/.test(m.title)?"scan":/просканувала/.test(m.title)?"warn":"info");
+const unreadCount=()=>S.mail.filter(m=>!m.read).length+Object.values(S.msgUnread).reduce((a,b)=>a+b,0);
+function mailShell(body,footer=""){show(`<div role="dialog" aria-modal="true" aria-label="Галактична пошта" class="panel max-w-3xl w-full h-[85vh] flex flex-col gap-2">${body}${footer}</div>`);
+ $("modal").onclick=e=>{if(e.target===$("modal"))hide()}}
+function openMail(f){mailFilter=f||mailFilter;
+ const letters=S.mail.map(m=>({at:m.at,cat:m.cat,kind:mailKind(m),title:m.title,unread:!m.read,go:`openLetter(${m.id})`}));
+ const talks=Object.entries(S.messages).filter(([,a])=>a.length).map(([i,a])=>{const last=a[a.length-1];return{at:last.at,cat:"msg",kind:"msg",title:`${foeName(+i)}: ${esc(last.text.slice(0,60))}`,unread:S.msgUnread[i]>0,go:`openDialog(${i})`}});
+ const list=[...letters,...talks].filter(x=>mailFilter==="all"||x.cat===mailFilter).sort((a,b)=>b.at-a.at);
+ mailShell(`<div class="flex justify-between items-center"><h2 class="text-xl font-bold text-slate-100">Галактична пошта</h2>${btn("✕","hide()")}</div><div class="flex flex-wrap gap-1">${[["all","Усі"],["battle","Бої та Розвідка"],["exp","Експедиції"],["msg","Повідомлення"]].map(([k,n])=>btn(n,`openMail('${k}')`,0,mailFilter===k?"on":"")).join("")}${btn("✉️ Написати гравцю","pickRecipient()",0,"ml-auto !border-indigo-500 text-indigo-300")}</div><div class="flex gap-1 justify-end">${btn("Позначити все прочитаним","readAll()",0,"sm")}${btn("Очистити пошту","clearMail()",!list.length&&!S.mail.length,"sm")}</div><div class="overflow-y-auto min-h-0 flex-1 space-y-1">${list.map(x=>{const[b,bg,ic]=KIND[x.kind];return`<button type="button" onclick="${x.go}" class="w-full flex items-center gap-3 text-left rounded-r-lg border-l-4 ${b} ${bg} p-2 hover:brightness-125"><span class="text-xl" aria-hidden="true">${ic}</span><span class="flex-1 min-w-0 ${x.unread?"font-bold text-slate-100":"text-slate-400"}">${x.title}<span class="block text-xs font-normal text-slate-500">${new Date(x.at).toLocaleString("uk-UA")}</span></span>${x.unread?'<span class="w-2 h-2 rounded-full bg-sky-400"></span>':""}</button>`}).join("")||'<p class="text-slate-400">Повідомлень немає.</p>'}</div>`)}
+const backBar=del=>`<div class="flex justify-between gap-2">${btn("← Назад до списку","openMail()")}<span class="flex gap-1">${btn("Видалити",del,0,"!border-rose-500/50 text-rose-300")}${btn("✕","hide()")}</span></div>`;
+function openLetter(id){const m=S.mail.find(x=>x.id===id);if(!m)return openMail();m.read=1;save();top_();const[b,bg,ic]=KIND[mailKind(m)];
+ const body=m.battle?battleHtml(m.battle):m.scan?scanHtml(m.scan):m.html;
+ mailShell(`${backBar(`deleteLetter(${id})`)}<div class="border-l-4 ${b} ${bg} rounded-r-lg p-2"><b class="text-slate-100">${ic} ${m.title}</b><span class="block text-xs text-slate-400">${new Date(m.at).toLocaleString("uk-UA")}</span></div><div class="overflow-y-auto min-h-0 flex-1 text-sm space-y-2">${body}</div>`)}
+function deleteLetter(id){S.mail=S.mail.filter(x=>x.id!==id);save();top_();openMail()}
+function readAll(){S.mail.forEach(m=>m.read=1);S.msgUnread={};save();top_();openMail()}
+function clearMail(){S.mail=[];S.messages={};S.msgUnread={};save();top_();openMail()}
+/* звіт зонда */
+function scanHtml(d){const why=attackBlock(d.foe),cell=(a,b)=>`<div class="rounded-lg border border-slate-700 bg-[#0b1120] p-3"><div class="text-xs text-slate-400">${a}</div><b class="text-lg">${b}</b></div>`;
+ return`<h3 class="font-bold text-cyan-300">Ціль: ${foeName(d.foe)}</h3><div class="grid grid-cols-2 gap-2">${cell("Вільні кредити",fmt(d.cred))}${cell("Орієнтовна сила оборони","≈ "+fmt(d.def))}${cell("Оборонні споруди",d.towers)}${cell("Флот на базі",d.fleet)}</div><button type="button" onclick="attackFromMail(${d.foe})" ${why?"disabled":""} class="w-full rounded-lg py-3 font-bold border border-rose-400 bg-gradient-to-r from-rose-700 to-red-600 text-white shadow-lg shadow-rose-500/30 disabled:opacity-40 disabled:cursor-not-allowed">⚔️ Атакувати цю ціль (${C.pvp.flight/60} хв)</button>${why?`<p class="text-center text-amber-300">${why}</p>`:""}`}
+function attackFromMail(i){if(attackBlock(i))return;cardBack="openMail()";raidSetup(i)}
+/* бойовий рапорт: атака | оборона */
+function sideHtml(t,s,c){return`<section class="rounded-lg border ${c} bg-[#0b1120] p-3"><h3 class="font-bold text-slate-100">${t}: ${s.name}</h3><p class="mb-2">Сила: <b class="text-sky-400">${fmt(s.power)}</b></p>${s.ships.map(([n,r,cnt,lost,cap])=>`<div class="flex justify-between gap-2 border-b border-slate-800 py-0.5"><span style="color:${R[r][1]}">${n}${cap?' <span class="rounded bg-sky-900/60 px-1 text-[10px] text-sky-300">Капітальний</span>':""} ×${cnt}</span>${lost?`<span class="text-rose-400 whitespace-nowrap">втрачено: ${lost}</span>`:""}</div>`).join("")||'<p class="text-slate-500">Кораблів не було.</p>'}${s.buildings?`<div class="mt-3 rounded border border-amber-600/50 p-2"><b class="text-amber-300 text-xs">Планетарна оборона</b>${s.buildings.map(([n,r,cnt])=>`<p style="color:${R[r][1]}">${n} ×${cnt}</p>`).join("")||'<p class="text-slate-500">Оборонних споруд немає.</p>'}</div>`:""}</section>`}
+function battleHtml(d){return`<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${sideHtml("Атакуючий",d.att,"border-rose-500/50")}${sideHtml("Захисник",d.dfn,"border-sky-500/50")}</div><div class="rounded-lg border-2 ${d.meWin?"border-emerald-500 bg-emerald-900/30":"border-rose-500 bg-rose-900/30"} p-3 text-center"><h3 class="text-xl font-bold">${d.attWin?"ПЕРЕМОГА АТАКУЮЧОГО":"ОБОРОНА ВИСТОЯЛА"}</h3><p class="${d.meWin?"text-emerald-300":"text-rose-300"}">${d.meWin?"Перемога за вами":"Ви зазнали поразки"}</p></div>${row("Награбовані кредити",fmt(d.loot))}${row("Уламки (нано-деталі)","+"+d.nano)}${row("Очки Слави",d.meWin?"+"+d.glory:"противнику +"+d.glory)}${d.repair.length?`<p class="text-amber-300">На ремонті ${C.pvp.repair/60} хв: ${d.repair.join(", ")}</p>`:""}<p class="text-sky-300">Захисник під щитом ${d.hours} год</p>`}
+/* особисте листування */
+const bubble=(x,who="")=>`<div class="flex ${x.me?"justify-end":"justify-start"}"><div class="max-w-[80%] rounded-lg px-3 py-1.5 ${x.me?"bg-indigo-700/60":"bg-slate-800"}">${who}<p class="break-words">${esc(x.text)}</p><span class="block text-[10px] text-slate-400 text-right">${hm2(x.at)}</span></div></div>`;
+const composer=(id,send)=>`<div class="flex gap-2"><input id="${id}" maxlength="300" autocomplete="off" placeholder="Напишіть повідомлення…" onkeydown="if(event.key==='Enter'){${send}}" class="flex-1 min-w-0 rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2"><button type="button" class="btn !border-indigo-500" onclick="${send}">Надіслати</button></div>`;
+function fillList(html){const el=$("chatlist");if(el){el.innerHTML=html;el.scrollTop=el.scrollHeight}}
+const dialogHtml=i=>(S.messages[i]||[]).map(x=>bubble(x)).join("")||'<p class="text-slate-500 text-center">Почніть розмову першим.</p>';
+function openDialog(i){delete S.msgUnread[i];save();top_();
+ mailShell(`${backBar(`deleteDialog(${i})`)}<button type="button" class="text-left font-bold text-indigo-300 hover:underline" onclick="playerCard(${i},'openDialog(${i})')">✉️ ${foeName(i)} <span class="text-xs ${online(i)?"text-emerald-400":"text-slate-500"}">● ${online(i)?"Онлайн":"Офлайн"}</span></button><div id="chatlist" class="overflow-y-auto min-h-0 flex-1 space-y-2 text-sm"></div>`,composer("msgin",`sendMsg(${i})`));
+ modalKind="dm"+i;fillList(dialogHtml(i))}
+const REPLIES=["Прийнято, командире. Наша рада обміркує пропозицію.","Мир вигідніший за уламки. Поки що.","Цікаво. А що ви пропонуєте навзаєм?","Наші щити напоготові, але розмова нас влаштовує.","Зустрінемося біля Туманності — там і домовимося.","Передайте своєму флоту: ми стежимо."];
+function sendMsg(i){const el=$("msgin"),text=(el.value||"").trim();if(!text)return;el.value="";const a=S.messages[i]||(S.messages[i]=[]);a.push({me:1,text,at:Date.now()});a.splice(0,a.length-50);save();fillList(dialogHtml(i));setTimeout(()=>reply(i),2000+Math.random()*4000)}
+function reply(i){const a=S.messages[i];if(!a)return;a.push({text:rnd(REPLIES),at:Date.now()});if(modalKind==="dm"+i)fillList(dialogHtml(i));else{S.msgUnread[i]=(S.msgUnread[i]||0)+1;toast(`Нове повідомлення від ${foeName(i)}`)}save();top_()}
+function deleteDialog(i){delete S.messages[i];delete S.msgUnread[i];save();top_();openMail()}
+function pickRecipient(){const ids=S.ai.map((p,i)=>i).sort((a,b)=>online(b)-online(a)||S.ai[b]-S.ai[a]);
+ mailShell(`<div class="flex justify-between">${btn("← Назад до списку","openMail()")}${btn("✕","hide()")}</div><h3 class="font-bold">Кому написати?</h3><div class="overflow-y-auto min-h-0 flex-1 grid sm:grid-cols-2 gap-1 content-start">${ids.map(i=>btn(`<span class="${online(i)?"text-emerald-400":"text-slate-500"}">●</span> ${foeName(i)}`,`openDialog(${i})`,0,"text-left")).join("")}</div>`)}
+/* загальний галактичний чат */
+const LINES=["Хтось бачив Скриню Предтеч в Аномалії на IV глибині?","Шукаю союзників проти тих, хто нападає вночі.","Туманність сьогодні щедра на уламки!","Втратив флагман у засідці. Ставте телепортацію.","Мій Дредноут нарешті отримав повний моно-сет.","Хто ще не може пробитися в топ-10?","Кузня знову з’їла мої крейсери…","Щит спав — сидимо тихо.","Обмінюю досвід: легкі кораблі в Туманності справді допомагають.","Слава тим, хто відправив флот до нападу!"];
+function chatPush(i,text,at=Date.now()){S.globalChat.push({i,text,at,prem:i<0?prem():foePrem(i)});S.globalChat.splice(0,S.globalChat.length-50);
+ if(modalKind==="chat")fillList(chatHtml());else if(i>=0)S.chatUnread=Math.min(50,S.chatUnread+1)}
+const aiSpeaker=()=>{const on=S.ai.map((p,i)=>i).filter(online);return on.length?rnd(on):randomFoe()};
+function chatTick(){const now=Date.now();if(!S.globalChat.length){for(let k=5;k>0;k--)chatPush(aiSpeaker(),rnd(LINES),now-k*9e4);S.chatUnread=0}
+ if(!S.chatAt)S.chatAt=now+3e4;if(now<S.chatAt)return;S.chatAt=now+6e4+Math.random()*6e4;chatPush(aiSpeaker(),rnd(LINES))}
+const chatHtml=()=>S.globalChat.map(x=>bubble({me:x.i<0,text:x.text,at:x.at},`<p class="text-xs font-bold">${x.prem?'<span class="rounded bg-amber-400 text-slate-950 px-1 mr-1">👑 PREM</span>':""}${x.i<0?'<span class="text-sky-300">Ваша імперія</span>':`<button type="button" class="text-indigo-300 hover:underline" onclick="playerCard(${x.i},'openChat()')">${foeName(x.i)}</button>`}</p>`)).join("");
+function openChat(){chatTick();S.chatUnread=0;mailShell(`<div class="flex justify-between items-center"><h2 class="text-xl font-bold text-slate-100">Загальний галактичний чат</h2>${btn("✕","hide()")}</div><div id="chatlist" class="overflow-y-auto min-h-0 flex-1 space-y-2 text-sm"></div>`,composer("chatin","sendChat()"));modalKind="chat";fillList(chatHtml());pvpTop();save()}
+function sendChat(){const el=$("chatin"),text=(el.value||"").trim();if(!text)return;el.value="";chatPush(-1,text);save()}
+function scan(i){if(S.credits<C.pvp.scanCost)return;S.credits-=C.pvp.scanCost;foe(i).scanned=Date.now();
+ mail("battle",`Звіт зонда: ${foeName(i)}`,"",{kind:"scan",scan:{foe:i,cred:foeCredits(i),def:Math.round(foeDef(i)*(.95+Math.random()*.1)/10)*10,towers:`${1+(hash(i,5)*5|0)} шт., рівень ${1+(hash(i,9)*6|0)}`,fleet:hash(i,hourNow()+2)<.6?"увесь на базі":"частина в рейдах"}});done();playerCard(i);toast("Зонд повернувся: звіт у Пошті")}
+const pvpOpen=()=>power()>=C.pvp.minPower&&S.expSec>=C.pvp.minExpMin*60;
+function pvpProgress(){return pvpOpen()?"":`<div class="rounded-lg border border-amber-600 bg-[#0b1120] p-2 text-sm"><b class="text-amber-300">🔒 PvP-атаки ще заблоковані</b>${row("Сила Імперії",`${fmt(Math.min(power(),C.pvp.minPower))} / ${fmt(C.pvp.minPower)}`)}${row("Час в експедиціях",`${Math.min(C.pvp.minExpMin,Math.floor(S.expSec/60))} / ${C.pvp.minExpMin} хв`)}</div>`}
+function attackBlock(i){if(!pvpOpen())return"Виконайте умови доступу до PvP";const ratio=S.ai[i]/Math.max(1,power()),[lo,hi]=C.pvp.range;
+ if(S.raids.some(r=>r.foe===i))return"Ваш флот уже летить до цієї цілі";if(ratio<lo||ratio>hi)return`Сила цілі поза межами ${lo*100}–${hi*100}% від вашої`;
+ if(S.foe[i]?.shield>Date.now())return"Ціль під захисним щитом";if(S.energy<1)return"Немає Енергії рейдів";return""}
+function playerCard(i,back){if(back!==undefined)cardBack=back;regen();const why=attackBlock(i),on=online(i),pos=1+S.ai.filter((p,k)=>k!==i&&p>S.ai[i]).length+(power()>S.ai[i]?1:0);
+ const shield=(S.foe[i]?.shield||0)-Date.now(),ratio=S.ai[i]/Math.max(1,power()),[lo,hi]=C.pvp.range,inRange=ratio>=lo&&ratio<=hi,league=[...C.leagues].reverse().find(l=>S.ai[i]>=l[0])[1];
+ const cell=(a,b)=>`<div class="rounded-lg border border-slate-700 bg-[#0b1120] p-2"><div class="text-xs text-slate-400">${a}</div><b>${b}</b></div>`;
+ show(`<div role="dialog" aria-modal="true" class="panel pop max-w-md w-full max-h-[90vh] overflow-y-auto space-y-3"><div class="flex gap-3 items-center"><div class="shrink-0 w-20 h-20 rounded-full p-[3px] bg-gradient-to-br from-amber-400 via-purple-500 to-cyan-400"><div class="w-full h-full rounded-full bg-[#0b1120] grid place-items-center text-center"><span><b class="block text-xl text-slate-100 leading-none">ІШ</b><span class="text-xs text-slate-400">№${i+1}</span></span></div></div><div class="flex-1 min-w-0"><h2 class="text-xl font-bold text-slate-100">${foeName(i)}</h2>${foePrem(i)?'<span class="rounded bg-amber-400 text-slate-950 text-xs font-bold px-1 mr-1">👑 PREM</span>':""}<span class="rounded border border-indigo-400 px-1 text-xs text-indigo-300">${league}</span><p class="text-sm ${on?"text-emerald-400":"text-slate-400"}">● ${on?"Онлайн":"Офлайн"}</p></div><button type="button" class="btn self-start" aria-label="Закрити" onclick="${cardBack||"hide()"}">✕</button></div>
+ <div class="grid grid-cols-3 gap-2 text-center">${cell("Місце",pos)}${cell("Сила",fmt(S.ai[i]))}${cell("PvP-слава",fmt(foeGlory(i)))}</div>
+ <div class="rounded-lg border border-slate-700 bg-[#0b1120] p-2 text-sm">${row("🛡️ Захисний щит",shield>0?`активний, ще ${hm(shield/1000)}`:"відсутній",shield>0?"text-sky-300":"text-slate-300")}${row(`🎯 Діапазон ${lo*100}–${hi*100}%`,`${inRange?"в межах":"поза межами"} (${Math.round(ratio*100)}%)`,inRange?"text-emerald-400":"text-rose-400")}</div>
+ <div class="grid grid-cols-2 gap-2.5">${btn(`📡 Розвідка (${fmt(C.pvp.scanCost)} кр.)`,`scan(${i})`,S.credits<C.pvp.scanCost,"!py-2 !border-teal-400 !bg-teal-500/15 text-teal-200")}${btn("✉️ Написати лист",`openDialog(${i})`,0,"!py-2 !border-indigo-400 !bg-indigo-500/20 text-indigo-200")}</div>
+ <button type="button" onclick="raidSetup(${i})" ${why?"disabled":""} class="w-full rounded-lg py-3 font-bold border ${why?"border-slate-700 bg-slate-800 text-slate-400 cursor-not-allowed":"border-rose-400 bg-gradient-to-r from-rose-700 to-red-600 text-white shadow-lg shadow-rose-500/40"}">⚔️ Почати рейд (${C.pvp.flight/60} хв)</button>
+ ${pvpProgress()}<p class="text-xs text-slate-400">Енергія рейдів: ${S.energy}/${maxEnergy()}${why?` · ${why}`:""}</p></div>`)}
+/* вибір ударної ескадри */
+let rsq=[];
+const rsqPow=()=>rsq.reduce((a,u)=>a+shipPow(by(u)),0);
+const freeShips=()=>of("s").filter(s=>!busy(s));
+// PvP-рейд не має ліміту сили: можна відправити весь вільний флот
+function raidSetup(i,keep){if(!keep)rsq=[];const top=keep?$("raidlist")?.scrollTop||0:0,all=freeShips(),caps=all.filter(flag).sort((a,b)=>shipPow(b)-shipPow(a)),why=attackBlock(i);
+ const capCards=caps.map(s=>{const on=rsq.includes(s.u),adm=leaderOf(s.u);return`<button type="button" role="checkbox" aria-checked="${on}" onclick="raidToggle(${i},${s.u})" class="flex items-center gap-2 text-left rounded-lg border p-2 ${on?"border-rose-400 bg-rose-500/15":"border-slate-700 bg-[#0b1120] hover:border-slate-500"}"><span class="w-5 h-5 shrink-0 rounded border grid place-items-center text-xs ${on?"border-rose-300 bg-rose-500 text-white":"border-slate-500"}">${on?"✓":""}</span><span class="flex-1 min-w-0"><b class="block leading-tight" style="color:${R[s.r][1]}">${def(s).n}</b><span class="block text-xs text-slate-400">${adm?`Адмірал ${def(adm).n}`:"Без адмірала"}</span></span><b class="text-sky-400 whitespace-nowrap">${fmt(shipPow(s))}</b></button>`}).join("");
+ const massCards=group(all.filter(mass)).sort((a,b)=>b[0].r-a[0].r||a[0].t-b[0].t).map(a=>{const u=a[0].u,q=a.filter(x=>rsq.includes(x.u)).length;return`<div class="rounded-lg border border-slate-700 border-l-4 bg-[#0b1120] p-2" style="border-left-color:${R[a[0].r][1]}"><div class="flex justify-between gap-2 text-sm"><b class="text-slate-100 leading-tight">${def(a[0]).n}</b><span class="text-sky-400 whitespace-nowrap">${fmt(shipPow(a[0]))} сили</span></div><div class="flex items-center gap-1 mt-1"><span class="flex-1 text-sm ${q?"text-rose-300 font-bold":"text-slate-400"}">${q} / ${a.length}</span>${btn("−1",`raidAdd(${i},${u},-1)`,!q,"sm")}${btn("+1",`raidAdd(${i},${u},1)`,q>=a.length,"sm")}${btn("Макс",`raidAdd(${i},${u},1e9)`,q>=a.length,"sm")}</div></div>`}).join("");
+ const head=t=>`<h3 class="font-bold text-sm text-slate-300 mb-1">${t}</h3>`;
+ show(`<div role="dialog" aria-modal="true" class="panel max-w-3xl w-full max-h-[90vh] flex flex-col gap-3"><div class="flex justify-between items-center gap-2"><b class="text-lg text-slate-100">Ударна ескадра проти ${foeName(i)}</b>${btn("✕",`playerCard(${i})`)}</div>
+ <div class="flex flex-wrap items-center gap-3 rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2"><div class="flex-1 min-w-[180px]"><div class="text-xs text-slate-400">Бойова сила ескадри</div><b class="text-3xl text-rose-300">${fmt(rsqPow())}</b><span class="ml-2 text-sm text-slate-400">кораблів: ${rsq.length}</span></div>${btn("⚔️ Вибрати весь флот",`raidAll(${i})`,!all.length,"!py-2 !border-amber-400 !bg-gradient-to-r from-rose-700/60 to-amber-600/50 text-amber-100 font-bold")}${btn("Скинути",`raidSetup(${i})`,!rsq.length,"!py-2")}</div>
+ <div id="raidlist" class="overflow-y-auto min-h-0 space-y-3">${caps.length?`<section>${head("Капітальні флагмани")}<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${capCards}</div></section>`:""}${massCards?`<section>${head("Масовий флот")}<div class="grid grid-cols-1 md:grid-cols-2 gap-2">${massCards}</div></section>`:""}${all.length?"":'<p class="text-slate-400">Вільних кораблів немає.</p>'}</div>
+ <p class="text-xs text-slate-400">Кораблі в рейді не захищають вашу базу, доки не повернуться.${why?` <span class="text-amber-300">${why}</span>`:""}</p>
+ <button type="button" onclick="launchRaid(${i})" ${!rsq.length||why?"disabled":""} class="w-full rounded-lg py-3 text-lg font-bold border border-rose-400 bg-gradient-to-r from-rose-800 via-red-600 to-rose-800 text-white shadow-lg shadow-rose-500/40 disabled:opacity-40 disabled:cursor-not-allowed">⚔️ Вирушити в атаку (${C.pvp.flight/60} хв)</button></div>`);
+ $("raidlist").scrollTop=top}
+function raidAll(i){rsq=freeShips().map(s=>s.u);raidSetup(i,true)}
+function raidToggle(i,u){rsq=rsq.includes(u)?rsq.filter(x=>x!==u):[...rsq,u];raidSetup(i,true)}
+function raidAdd(i,u,n){const a=stack(u).filter(x=>!busy(x)).map(x=>x.u);if(n<0){const last=a.filter(x=>rsq.includes(x)).pop();rsq=rsq.filter(x=>x!==last)}else rsq.push(...a.filter(x=>!rsq.includes(x)).slice(0,n));raidSetup(i,true)}
+function launchRaid(i){regen();const ships=rsq.filter(u=>by(u)&&!busy(by(u)));if(!ships.length||attackBlock(i))return;S.energy--;S.raids.push({id:S.id++,foe:i,ships,left:C.pvp.flight,total:C.pvp.flight,back:false});rsq=[];hide();done()}
+function recall(id){const r=S.raids.find(x=>x.id===id);if(!r||r.back)return;r.back=true;r.left=r.total-r.left;done()}
+/* вхідна атака та бій */
+function testAttack(){if(S.incoming)return;const me=Math.max(1,power()),near=S.ai.map((p,i)=>i).sort((a,b)=>Math.abs(S.ai[a]/me-1)-Math.abs(S.ai[b]/me-1)),i=rnd(near.slice(0,5));
+ S.incoming={foe:i,power:Math.max(10,Math.round(S.ai[i]*(.6+Math.random()*.4))),left:C.pvp.flight};scanAlert(i);mail("battle",`🚨 Вхідна атака: ${foeName(i)}`,`<p>Ворожий флот прибуде через ${C.pvp.flight/60} хв. Відправте кораблі в експедицію та витратьте кредити.</p>`,{kind:"loss",foe:i});hide();done()}
+// правдоподібний склад флоту суперника під задану силу: [назва, рідкість, кількість, втрачено, капітальний]
+function fakeFleet(pw,lossPower){const out={};let sum=0,gone=0;const pool=C.s.filter(s=>s.r<4&&s.w<=Math.max(20,pw/3));
+ for(let k=0;k<500&&sum<pw&&pool.length;k++){const s=rnd(pool),x=out[s.n]||(out[s.n]=[s.n,s.r,0,0,0]);x[2]++;sum+=s.w;if(gone<lossPower){x[3]++;gone+=s.w}}return Object.values(out).sort((a,b)=>b[1]-a[1])}
+const fakeTowers=pw=>{const d=C.b.filter(b=>b.c==="D"&&b.w<=Math.max(30,pw)),x=d.length?rnd(d):null;return x?[[x.n,x.r,Math.max(1,Math.round(pw/x.w))]]:[]};
+const myRows=(ships,dead)=>group(ships).map(a=>[def(a[0]).n,a[0].r,a.length,a.filter(s=>dead.includes(s.u)).length,flag(a[0])?1:0]).sort((a,b)=>b[1]-a[1]);
+function battle(i,ids,attacking){const ships=ids.map(by).filter(Boolean),f=foe(i),P=C.pvp;
+ const towers=attacking?[]:active().filter(b=>def(b).c==="D"),mine=ships.reduce((a,s)=>a+shipPow(s),0)+towers.reduce((a,b)=>a+buildPow(b),0);
+ const theirs=attacking?foeDef(i):S.incoming.power,win=mine>0&&mine*(.9+Math.random()*.2)>theirs*(.9+Math.random()*.2);
+ const pool=ships.filter(mass).sort(()=>Math.random()-.5),lost=pool.slice(0,Math.floor(pool.length*between(win?P.winLoss:P.loseLoss)+Math.random())),dead=lost.map(x=>x.u);
+ const theirLoss=Math.round(theirs*between(win?P.loseLoss:P.winLoss)),glory=Math.round(10+20*Math.min(2,(win?theirs:mine)/Math.max(1,win?mine:theirs)));
+ let nano=0,loot=0;const broken=win?[]:ships.filter(flag),me={name:"Ваша імперія",power:Math.round(mine),ships:myRows(ships,dead)};
+ const them={name:foeName(i),power:Math.round(theirs),ships:fakeFleet(attacking?theirs*.8:theirs,theirLoss)};
+ if(attacking)them.buildings=fakeTowers(theirs*.2);else{const g={};for(const b of towers){const d=def(b),x=g[d.n]||(g[d.n]=[d.n,b.r,0]);x[2]++}me.buildings=Object.values(g)}
+ broken.forEach(s=>s.rep=P.repair);
+ if(win){nano=Math.ceil(theirLoss/6*P.salvage);S.scrap+=nano;S.glory+=glory}else f.glory=(f.glory||0)+glory;
+ if(attacking&&win){loot=Math.floor(foeCredits(i)*P.loot);S.credits+=loot;f.looted=(f.lootHour===hourNow()?f.looted:0)+loot;f.lootHour=hourNow()}
+ if(!attacking&&!win){loot=Math.floor(S.credits*P.loot);S.credits-=loot}
+ const hours=(attacking?foePrem(i):prem())?P.premShieldHours:P.shieldHours;if(attacking)f.shield=Date.now()+hours*36e5;else S.myShield=Date.now()+hours*36e5;
+ const report_={att:attacking?me:them,dfn:attacking?them:me,meWin:win,attWin:attacking?win:!win,loot,nano,glory,repair:broken.map(s=>def(s).n),hours};
+ S.items=S.items.filter(x=>!dead.includes(x.u));
+ mail("battle",`${win?"Перемога":"Поразка"}: ${attacking?"рейд на":"напад від"} ${foeName(i)}`,"",{kind:win?"win":"loss",foe:i,battle:report_});
+ toast(`${win?"Перемога":"Поразка"} в бою. Рапорт у Пошті.`)}
+function pvpTick(sec_){regen();let changed=false;
+ for(const s of of("s"))if(s.rep>0){s.rep=Math.max(0,s.rep-sec_);if(!s.rep)changed=true}
+ for(const r of [...S.raids]){r.left-=sec_;if(r.left>0)continue;S.raids=S.raids.filter(x=>x!==r);changed=true;if(!r.back)battle(r.foe,r.ships,true)}
+ if(S.incoming){S.incoming.left-=sec_;if(S.incoming.left<=0){battle(S.incoming.foe,of("s").filter(s=>!busy(s)).map(s=>s.u),false);S.incoming=null;changed=true}}
+ if(changed)done()}
+function repairNow(u){const s=by(u);if(!s||!(s.rep>0)||S.crystals<C.pvp.repairCost)return;S.crystals-=C.pvp.repairCost;s.rep=0;done()}
+function pvpTop(){put("v_chat",S.chatUnread?`<span class="rounded-full bg-rose-600 text-white text-xs font-bold px-1.5">${S.chatUnread}</span>`:"");
+ if(!S.pvpTold&&pvpOpen()){S.pvpTold=1;mark("rank")}put("v_dot",S.badges.rank?DOT:"");
+ const unread=unreadCount();put("v_mail",unread?`<span class="rounded-full bg-rose-600 text-white text-xs font-bold px-1.5">${unread}</span>`:"");
+ put("alarm",S.incoming?`<div role="alert" class="mt-2 rounded-lg border-2 border-rose-500 bg-rose-950 px-3 py-2 text-center font-bold text-rose-200">УВАГА! Вхідна атака від ${foeName(S.incoming.foe)} — прибуття через <span id="atime" class="tabular-nums"></span></div>`:"");
+ put("raidbar",S.raids.map(r=>`<div class="mt-1 flex flex-wrap items-center gap-2 rounded border border-amber-600 bg-[#0b1120] px-3 py-1 text-sm">⚔ ${r.back?"Флот повертається від":"Рейд на"} ${foeName(r.foe)}: <b id="r${r.id}" class="tabular-nums"></b>${r.back?"":btn("Відкликати флот",`recall(${r.id})`,0,"sm ml-auto")}</div>`).join(""));
+ pvpClock()}
+function pvpClock(){if(S.incoming){const e=$("atime");if(e)e.textContent=mmss(S.incoming.left)}for(const r of S.raids){const e=$("r"+r.id);if(e)e.textContent=mmss(r.left)}}
+
+/* Кузня */
+const free=i=>i.c!=="l"&&!i.at&&!i.on&&!busy(i);
+let fcat="all",fsmall=false;
+// вільні предмети, зібрані за шаблоном і рідкістю; спершу витрачаються копії з найнижчим рівнем
+const forgeStacks=()=>Object.values(S.items.filter(free).reduce((g,i)=>{const k=i.c+"-"+i.t+"-"+i.r;(g[k]=g[k]||[]).push(i);return g},{})).map(a=>a.sort((x,y)=>x.l-y.l));
+function forgeRarity(f){const x=Math.random(),up=f.c==="s"&&f.r===3?C.epicShipForgeUp:.25;return x<.9-up?f.r:x<.9?Math.min(6,f.r+1):Math.max(0,f.r-1)}
+function reroll(){const f=lastForge,it=f&&by(f.u);if(!it||!free(it)||S.crystals<C.cost.reroll)return;S.crystals-=C.cost.reroll;S.items=S.items.filter(x=>x!==it);
+ const r=forgeRarity(f),made=add(f.c,pickT(f.c,r,f.t),r);lastForge={...f,u:made.u};done();reveal(made)}
+function forgeOne(trio){const f=trio[0],r=forgeRarity(f),ids=trio.map(i=>i.u);
+ S.items.forEach(i=>{if(ids.includes(i.at))i.at=0});S.items=S.items.filter(i=>!ids.includes(i.u));sq=sq.filter(u=>!ids.includes(u));
+ return add(f.c,pickT(f.c,r,f.t),r)}
+let lastForge=null;
+function forge(u,all){const a=forgeStacks().find(s=>s.some(i=>i.u===u));if(!a||a.length<3)return;
+ const made=Array.from({length:all?Math.floor(a.length/3):1},(_,n)=>forgeOne(a.slice(n*3,n*3+3)));done();
+ if(!all){const f=a[0];lastForge={c:f.c,t:f.t,r:f.r,u:made[0].u};return reveal(made[0])}
+ tenBox=null;ten=made.map(it=>({it,sold:false,fresh:S.items.filter(x=>x.c===it.c&&x.t===it.t).length===1})).sort((x,y)=>y.it.r-x.it.r);showTen(true)}
+function forgeView(){const cats=[["all","Усі"],["s","Кораблі"],["g","Обладнання"],["b","Будівлі"],["p","Планети"]];
+ const list=forgeStacks().filter(a=>(fcat==="all"||a[0].c===fcat)&&(fsmall||a.length>=3)).sort((a,b)=>(b.length>=3)-(a.length>=3)||b[0].r-a[0].r||a[0].c.localeCompare(b[0].c)||b.length-a.length);
+ const cards=list.map(a=>{const i=a[0],n=a.length,col=R[i.r][1],N=Math.floor(n/3),lv=a.some(x=>x.l!==i.l);
+  return`<div class="panel relative flex flex-col gap-1.5 p-3" style="border-left:3px solid ${col}"><span class="absolute top-2 right-2 bg-slate-800/90 border border-slate-600 text-slate-300 text-xs px-2 py-0.5 rounded">×${n}</span><div class="flex gap-3 pr-10">${ico(i)}<div class="min-w-0"><b class="block text-slate-100 leading-tight">${def(i).n}</b>${badge(i.r)} <span class="text-xs text-slate-400">${TYPE[i.c]}</span>${lv?'<span class="block text-xs text-slate-400">Різні рівні: спершу витрачаються найнижчі</span>':""}</div></div><div class="flex flex-wrap gap-2 mt-auto">${n>=3?`<button type="button" onclick="forge(${i.u})" class="flex-1 rounded-lg py-1.5 px-2 text-sm bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-amber-300 font-semibold">Переплавити 3 шт.</button>`:`<span class="text-xs text-slate-400">Ще потрібно: ${3-n}</span>`}${n>=6?btn(`Переплавити все (×${N})`,`forge(${i.u},true)`,0,"flex-1"):""}</div></div>`}).join("");
+ return`<div class="panel mb-3 text-sm"><h2 class="font-bold text-slate-100">Три однакові предмети → один новий тієї ж категорії</h2><p>Та сама рідкість <b>65%</b> · вища <b class="text-emerald-400">25%</b> · нижча <b class="text-rose-400">10%</b></p><p>Епічні кораблі: та сама <b>85%</b> · капітальний корабель <b class="text-emerald-400">5%</b> · нижча <b class="text-rose-400">10%</b></p><p class="text-xs text-slate-400 mt-1">Встановлені предмети, активні планети та кораблі в експедиції не беруть участі.</p></div>
+ <div class="flex flex-wrap items-center gap-2 mb-3">${cats.map(([k,n])=>btn(n,`fcat='${k}';render()`,0,fcat===k?"on":"")).join("")}<button type="button" role="switch" aria-checked="${fsmall}" onclick="fsmall=!fsmall;render()" class="btn sm ml-auto ${fsmall?"on":""}">${fsmall?"☑":"☐"} Показати також менше 3 шт.</button></div>
+ <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${cards||'<p class="text-slate-400">Немає трьох однакових вільних предметів. Відкрийте ще контейнери.</p>'}</div>`}
+
+/* Експедиції */
+function squad(u){if(busy(by(u)))return;sq=sq.includes(u)?sq.filter(x=>x!==u):fits(u)?[...sq,u]:sq;render()}
+let insure=false,depthSel=[1,1,1];
+function launch(){if(S.exps.length>=maxExps()||!sq.length||sqPow()>fleetLimit())return;const ins=insure&&sq.some(u=>flag(by(u)));
+ if(ins){if(S.crystals<C.cost.insurance)return;S.crystals-=C.cost.insurance}
+ const time=dur*60*(1-tech("expSpeed"));S.exps.push({story:Math.random()*2|0,depth:depthSel[sec],choice:null,id:S.id++,ships:[...sq],sec,min:dur,left:time,total:time,insured:ins});sq=[];insure=false;done()}
+const rushCost=e=>Math.max(1,Math.ceil(e.left/(C.cost.minutesPerCrystal*60)));
+function rush(id){const e=S.exps.find(x=>x.id===id);if(!e||S.crystals<rushCost(e))return;S.crystals-=rushCost(e);finish(e)}
+let queue=[],holding=false,reportOpen=false; // рапорти двох експедицій показуються по черзі
+function nextReport(){if(queue.length){show(queue.shift());reportOpen=true}else hide()}
+const LOOT={nano:"Нано-деталі",gear:"Модуль",ship:"Корабель",tech:"Технологія"};
+const lootChance=(i,min,k)=>{const l=C.sectors[i].loot;return l?(k==="nano"?l.nano[0]:l[k])*C.lootTime[min]*(1+tech("lootChance")):0};
+// нано: чим довший виліт, тим вища частина діапазону мін–макс
+function rollLoot(i,min,boost=1,nanoMult=1){const l=C.sectors[i].loot,found=[];let nano=0;if(!l)return{found,nano};
+ if(Math.random()<lootChance(i,min,"nano")*boost){const q=(C.times.indexOf(min)+Math.random())/C.times.length;nano=Math.round((l.nano[1]+(l.nano[2]-l.nano[1])*q)*nanoMult);S.scrap+=nano}
+ for(const[k,c,odds]of[["gear","g",l.gearOdds],["ship","s",l.shipOdds],["tech","t",l.gearOdds]])if(Math.random()<lootChance(i,min,k)*boost){const r=roll(odds),it=c==="t"?grantTech(r,false):add(c,pickT(c,r),r);found.push({r,c,t:it.t,dup:it.dup,n:`${LOOT[k]}: ${def(it).n} [${R[r][0]}]${it.dup?` — розібрано, +${C.limitDupScrap} нано`:""}`})}
+ return{found,nano}}
+const tally=a=>group(a).map(g=>`${def(g[0]).n} [${R[g[0].r][0]}] ×${g.length}`);
+function logHtml(e){return`<p><b class="text-${C.sectors[e.sec].color}-400">${C.sectors[e.sec].name}</b>, ${e.min} хв: <b>${e.msg}</b></p><p>Кредити: <b class="text-amber-400">+${money(e.gain)}</b>${e.nano?`, нано-деталі: <b class="text-teal-400">+${e.nano}</b>`:""}</p>${e.found.map(x=>`<p style="color:${R[x.r][1]}">${x.n}</p>`).join("")}<p class="text-slate-400">Відправлено ${e.sent}, повернулось ${e.sent-e.dead}</p>${(e.notes||[]).map(x=>`<p class="text-sky-300">${x}</p>`).join("")}${e.crates?`<p class="text-amber-200">📦 Контейнери уламків: +${e.crates} шт.</p>`:""}${eventHtml(e.event)}${(e.boxes||[]).map(b=>`<p class="text-emerald-300">🎁 ${b}</p>`).join("")}${e.crystals?`<p class="text-purple-300">Зоряні кристали: +${e.crystals}</p>`:""}${e.lost.length?`<p class="text-rose-400">Втрачено (капітальні кораблі разом з модулями): ${e.lost.join(", ")}</p>`:""}`}
+const RESULT=[["emerald","МІСІЯ УСПІШНО ЗАВЕРШЕНА"],["sky","РОЗВІДКА БЕЗ ЗНАХІДОК"],["amber","ЗІТКНЕННЯ В СЕКТОРІ (ЗАСІДКА)"],["rose","ЕКСПЕДИЦІЯ ВТРАЧЕНА"]];
+function report(e,res,pw,back,gone){const[col,title]=RESULT[res],head=t=>`<h3 class="text-xs font-bold text-slate-400 mb-1">${t}</h3>`;
+ const plate=(label,v,c)=>`<div class="flex-1 rounded-lg border border-slate-700 bg-[#0b1120] p-3 text-center"><div class="text-3xl font-bold ${c}">${v}</div><div class="text-xs text-slate-400">${label}</div></div>`;
+ const finds=e.found.map(x=>`<div class="flex items-center gap-3 rounded-lg border-2 bg-[#0b1120] p-2" style="border-color:${R[x.r][1]}">${ico(x)}<div><b class="text-slate-100 block">${def(x).n}</b><span class="text-xs" style="color:${R[x.r][1]}">${LOOT[{g:"gear",s:"ship",t:"tech"}[x.c]]}, ${R[x.r][0]}${x.dup?`, розібрано на ${C.limitDupScrap} нано`:""}</span></div></div>`).join("");
+ const losses=tally(gone.filter(x=>!flag(x))).map(x=>`<p>${x}</p>`).join("")+gone.filter(flag).map(s=>{const m=inside(s.u);return`<div class="mt-1 rounded border border-rose-800 p-2"><b style="color:${R[s.r][1]}">Капітальний корабель: ${def(s).n} [${R[s.r][0]}]</b><p class="text-xs">${m.length?"Згоріло обладнання: "+m.map(g=>`${def(g).n} [${R[g.r][0]}] р.${g.l}`).join(", "):"Обладнання не було встановлено."}</p></div>`}).join("");
+ queue.push(`<div role="dialog" aria-modal="true" class="w-full max-w-lg max-h-[90vh] flex flex-col rounded-lg border border-slate-700 border-t-4 border-t-${col}-500 bg-[#151f32]"><div class="p-4 border-b border-slate-700"><h2 class="text-xl font-bold text-${col}-400">${title}</h2><p class="text-sm text-slate-400">${C.sectors[e.sec].name}, ${e.min} хв, сила ескадри ${fmt(pw)}</p></div><div class="overflow-y-auto min-h-0 p-4 space-y-4"><div>${head("ЗДОБИЧ ТА ТРОФЕЇ")}<div class="flex gap-2">${plate("Кредити",`+${money(e.gain)} кр.`,"text-amber-400")}${e.nano?plate("Нано-деталі",`+${e.nano}`,"text-teal-400"):""}</div>${e.crates?`<p class="mt-2 rounded-lg border border-amber-400 bg-amber-900/20 p-2 text-center font-bold text-amber-200">📦 Контейнери уламків: +${e.crates} шт.<span class="block text-xs font-normal">Чекають в «Експедиціях»</span></p>`:""}${(e.boxes||[]).map(b=>`<p class="mt-2 rounded-lg border border-emerald-500 bg-emerald-900/30 p-2 text-center font-bold text-emerald-300">🎁 ${b}: чекає безкоштовно</p>`).join("")}${e.crystals?`<p class="mt-2 text-center text-lg font-bold text-purple-300">+${e.crystals} Зоряних Кристалів</p>`:""}${finds?`<div class="space-y-2 mt-2">${finds}</div>`:""}</div>${eventHtml(e.event)}<div class="text-sm">${head("СТАН ЕСКАДРИ ТА ВТРАТИ")}${e.notes.map(x=>`<p class="mb-1 text-sky-300">${x}</p>`).join("")}<p class="mb-1">${hover(`Повернулося <b class="text-emerald-400">${back.length}</b> із ${e.sent}, знищено <b class="${gone.length?"text-rose-400":""}">${gone.length}</b>`,tally(back),"cursor-help underline decoration-dotted")}</p>${gone.length?`<div class="mt-2 text-rose-300"><b>Знищено:</b>${losses}</div>`:""}</div></div><div class="p-4 border-t border-slate-700">${btn("Прийняти рапорт","nextReport()",0,"w-full !text-base !py-2 font-bold")}</div></div>`)}
+function finish(e){mark("exp");
+ S.expSec+=e.total?e.total-Math.max(0,e.left):e.min*60;
+ const ships=e.ships.map(by).filter(Boolean),n=ships.length,d=e.depth||1;
+ if(hasEvent(e)&&!e.choice)e.choice="safe";
+ const pw=ships.reduce((a,x)=>a+shipPow(x),0),risky=e.choice==="risk",light=e.sec===1&&tactic(1,ships);
+ const full=rewardBase(e.sec,e.min,pw)*(1+tech("reward"))*depthMult(d)*(risky?1+C.event.reward:1);
+ const o=odds(e.sec,ships,d,risky),res=roll(o);let lost=[],gain=0,msg,loot={found:[],nano:0},crystals=0,boxes=[],crates=0,bonus=0;const notes=[];
+ if(res===0){gain=full;msg="Успіх: флот повернувся цілим.";loot=rollLoot(e.sec,e.min,light?1+C.tactic.lootBonus:1,depthMult(d));({crates,boxes}=rollCapsules(e,ships));
+  const a=C.anomalyCrystals;if(e.sec===2&&pw>=a.minPower&&Math.random()<a.chance*(tactic(2,ships)?1+C.tactic.anomalyBonus:1)){crystals=a.min+(Math.random()*(a.max-a.min+1)|0);S.crystals+=crystals}
+  const dp=S.depth[e.sec];if(d===dp.max&&dp.max<C.depth.max&&++dp.wins>=C.depth.wins){dp.max++;dp.wins=0;notes.push(`Відкрито глибину ${DEPTH[dp.max]}: ${C.sectors[e.sec].name}`)}}
+ else if(res===1)msg="Порожній сектор: здобичі немає.";
+ else if(res===2){lost=ships.filter(s=>Math.random()<(flag(s)?(n>1?.5:1):C.ambushLoss[s.r]));msg=lost.length?"Засідка: часткові втрати.":"Засідка: флот відбився без втрат."}
+ else{lost=[...ships];msg="Катастрофа: флот розгромлено."}
+let event=null;
+ if(e.choice==="safe"&&res!==3){const[lo,hi]=C.event.nano[e.sec];bonus=Math.round((lo+Math.random()*(hi-lo))*depthMult(d));S.scrap+=bonus}
+ if(hasEvent(e))event={title:story(e)[0],text:risky?["Ризик виправдався: ескадра повернулася з багатшою здобиччю.","Сигнал виявився порожнім, ризик нічого не приніс.","Маневр вивів флот на засідку.","Наказ про ризик обернувся катастрофою."][res]:res===3?"Обережний курс не вберіг флот від катастрофи.":"Командир наказав діяти обережно: дрони зібрали уламки з безпечної відстані.",
+  badges:risky?(res===0||res===2?[`+${C.event.reward*100}% кредитів`,`ризик +${C.event.risk}%`]:["Без нагороди"]):bonus?[`+${bonus} нано-деталей`]:["Без нагороди"]};
+ // страховка рятує капітальні кораблі з модулями; Адмірал — тільки корабель
+ const saved=lost.filter(x=>flag(x)&&(e.insured||leaderOf(x.u))),burnt=[];
+ lost=lost.filter(x=>!saved.includes(x));
+ for(const s of saved){if(e.insured)notes.push(`Телепортація врятувала: ${def(s).n} разом із модулями`);
+  else{const m=inside(s.u);burnt.push(...m.map(g=>g.u));notes.push(`${def(leaderOf(s.u)).n} вивів ${def(s).n}; втрачено модулів: ${m.length}${m.length?` (${m.map(g=>def(g).n).join(", ")})`:""}`)}}
+ if(res===2)gain=full*.7*(n-lost.length)/n;
+ const dead=lost.map(x=>x.u),names=tally(lost),data={sec:e.sec,min:e.min,depth:d,gain,sent:n,notes,crystals,boxes,crates,event,...loot,nano:loot.nano+bonus};
+ report(data,res,pw,ships.filter(x=>!dead.includes(x.u)),lost);
+ S.items=S.items.filter(i=>!dead.includes(i.u)&&!burnt.includes(i.u)&&!(i.c==="g"&&dead.includes(i.at)));
+ S.credits+=gain;S.log={...data,msg,dead:lost.length,lost:names};mail("exp",`Експедиція: ${C.sectors[e.sec].name}. ${msg}`,logHtml(S.log),{kind:res===3||lost.length?"loss":res===0?"win":"info"});S.exps=S.exps.filter(x=>x!==e);done();
+ if(!holding&&!reportOpen)nextReport()}
+
+// Каркас панелі створюється один раз, далі оновлюються лише значення: так підказки не зникають щосекунди
+const cache={};
+const put=(id,html)=>{if(cache[id]!==html){cache[id]=html;$(id).innerHTML=html}};
+const svg=(path,color)=>`<svg class="shrink-0 ${color}" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const TOPI={
+ cr:'<circle cx="12" cy="12" r="9"/><path d="M15 9a4 4 0 100 6M7 11h6M7 13h5"/>',
+ sc:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/><circle cx="12" cy="12" r="6.5"/>',
+ cy:'<path d="M7 3h10l4 6-9 12L3 9zM3 9h18M9 3l-1 6 4 12 4-12-1-6"/>',
+ pw:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5zM12 7l3 8-3-2-3 2z"/>',
+ cup:'<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v4M8 21h8M9 18h6"/>'};
+const PLATE="bg-[#0b1120] border border-slate-700/80 rounded-lg px-3 py-1.5 flex items-center gap-2.5";
+function plate(key,label,color,tipId){return`<div class="group sm:relative ${PLATE}" ${tipId?'tabindex="0"':""}>${svg(TOPI[key],color)}<div><div class="text-xs text-slate-400 leading-tight">${label}</div><div id="v_${key}" class="leading-tight"></div></div>${tipId?`<div id="${tipId}" class="hidden group-hover:block group-focus-within:block absolute top-full left-2 right-2 sm:left-0 sm:right-auto sm:w-80 z-50 max-h-[75vh] overflow-auto rounded-lg border border-slate-500 bg-[#0b1120] p-3 text-sm shadow-xl"></div>`:""}</div>`}
+let topBuilt=false;
+const ABOUT={
+ cr:"Основна валюта імперії. Витрачається на відкриття контейнерів усіх категорій.",
+ sc:"Ресурс переробки, що отримується з продажу предметів та дублікатів. Використовується для підвищення рівня (1–10) будівель та обладнання.",
+ cy:"Преміум-валюта: Преміум-статус, Скриня Предтеч, миттєве завершення експедицій, страховка, заряд резерву та перекидання нагороди в Кузні."};
+const about=k=>`<p class="text-slate-300 mb-2">${ABOUT[k]}</p>`;
+const row=(a,b,c="")=>`<div class="flex justify-between gap-3 ${c}"><span>${a}</span><span class="whitespace-nowrap">${b}</span></div>`;
+function incomeTip(){const ps=of("p").filter(p=>p.on),raw=ps.reduce((a,p)=>a+def(p).i+inside(p.u).reduce((s,b)=>s+incomeRaw(b),0),0),total=totalIncome(),add=total-raw;
+ const small=v=>v.toFixed(v&&v<.1?4:2),spec=Object.keys(BC).filter(k=>tech(k)).map(k=>row(BC[k],"+"+pct2(tech(k)),"text-xs text-slate-400 pl-3")).join("");
+ return`<b class="block mb-1">Джерела пасивного доходу</b>${ps.map(p=>row(def(p).n,`+${planetTotal(p).toFixed(2)}/с`)).join("")||"<p>Немає активних планет.</p>"}${row("Бонуси (технології, лідери, преміум)",`+${small(add)}/с (+${raw?(add/raw*100).toFixed(2):"0.00"}%)`,"border-t border-slate-700 mt-1 pt-1 text-teal-300")}${spec}${total-without(totalIncome)>0?row("з них моно-забудова",`+${(total-without(totalIncome)).toFixed(2)}/с`,"text-emerald-300"):""}${subsidy()?row("Базовий дохід імперії",`+${subsidy().toFixed(2)} кр/с`,"text-amber-300")+row("Дотація ще на відкриттів Колонізації",C.subsidyOpens-S.colOpened,"text-xs text-slate-400"):""}${row("Разом",`+${(total+subsidy()).toFixed(2)}/с`,"font-bold")}`}
+function powerTip(){const sh=of("s"),ms=sh.filter(mass),fl=sh.filter(flag);
+ const m=ms.reduce((a,s)=>a+def(s).w,0),f=fl.reduce((a,s)=>a+shipRaw(s),0),b=active().reduce((a,x)=>a+def(x).w*lm(x),0);
+ const sum=()=>sh.reduce((a,s)=>a+shipPow(s),0)+active().reduce((a,x)=>a+buildPow(x),0),exact=sum(),bonus=exact-without(sum),t=exact-m-f-b-bonus;
+ const line=(n,v,c)=>row(n,`${fmt(Math.round(v))} (${exact?(v/exact*100).toFixed(1):0}%)`,c);
+ return`<b class="block mb-1">Розбивка Сили Імперії</b>${line("Масовий флот",m)}${line("Капітальні кораблі та обладнання",f)}${line("Будівлі активних планет",b)}${line("Бонуси технологій і лідерів",t,"text-teal-300")}${line("Моно-сети та моно-забудова",bonus,"text-emerald-300")}${row("Разом",fmt(power()),"border-t border-slate-700 mt-1 pt-1 font-bold")}`}
+function top_(){if(!topBuilt){topBuilt=true;$("top").innerHTML=`<div class="flex flex-wrap items-center gap-2">${plate("cr","Кредити","text-amber-400","tip_cr")}${plate("sc","Нано-деталі","text-teal-400","tip_sc")}${plate("cy","Зоряні кристали","text-purple-400","tip_cy")}${plate("pw","Сила Імперії","text-sky-400","tip_pw")}<button type="button" onclick="ladder()" class="${PLATE} text-left hover:border-amber-400 cursor-pointer">${svg(TOPI.cup,"text-amber-400")}<div><div class="text-xs text-slate-400 leading-tight">Місце в рейтингу</div><div id="v_cup" class="leading-tight"></div></div><span id="v_dot"></span></button><button type="button" onclick="openMail()" class="${PLATE} hover:border-sky-400" aria-label="Пошта">✉ Пошта <span id="v_mail"></span></button><button type="button" id="shopbtn" onclick="tab='shop';note='';render()"><span aria-hidden="true">👑</span> Преміум-магазин<span id="v_shop"></span></button><div id="tbtns" class="ml-auto flex flex-wrap gap-1"></div></div><div id="alarm"></div><div id="raidbar"></div>`}
+ put("v_cr",`<span class="text-amber-400 font-bold">${fmt(S.credits)}</span> <span class="text-xs text-green-400">+${(totalIncome()+subsidy()).toFixed(2)}/с</span>`);
+ put("v_sc",`<span class="text-teal-400 font-bold">${fmt(S.scrap)}</span>`);
+ put("v_cy",`<span class="text-purple-400 font-bold">${fmt(S.crystals)}</span>`);
+ put("v_pw",`<span class="text-sky-400 font-bold">${fmt(power())}</span>`);
+ put("v_cup",`<b>${rank()} із ${S.ai.length+1}</b>`);
+ pvpTop();
+ put("tip_cr",about("cr")+incomeTip()+offlineTip());put("tip_sc",about("sc"));put("tip_cy",about("cy"));put("tip_pw",powerTip());
+ put("tbtns",[1,10,50].map(v=>btn("x"+v,`speed=${v};top_()`,0,speed===v?"on":"")).join("")+btn(resetArm?"Точно скинути?":"Скинути прогрес","reset()"))}
+function reset(){if(!resetArm){resetArm=1;setTimeout(()=>{resetArm=0},3000);return top_()}resetArm=0;sq=[];fresh();done()}
+const chips=(label,field,list)=>`<div class="flex flex-wrap items-center gap-1 mb-2"><span class="text-xs text-slate-400 w-20">${label}</span>${list.map(([v,n])=>`<button type="button" data-v="${v}" onclick="F.${field}=this.dataset.v;render()" aria-pressed="${F[field]===v}" class="btn sm ${F[field]===v?"on":""}">${n}</button>`).join("")}</div>`;
+// позначка чипів однієї рідкості; підказка прив'язана до рядка позначок, тому не виходить за край картки
+const chipMark=(d,n,r)=>`<span class="group cursor-help" tabindex="0" style="color:${R[r][1]}">${["C","U","R","E","L","M","Rl"][r]}:${n}<span role="tooltip" class="hidden group-hover:block group-focus:block absolute left-0 bottom-full mb-1 z-50 whitespace-nowrap rounded border bg-[#0b1120] p-2 text-xs shadow-xl" style="border-color:${R[r][1]}">${R[r][0]} чип: ${n} шт. (${d.e==="upcost"||d.e==="expSpeed"?"−":"+"}${pct2(n*C.chipBonus[r])})</span></span>`;
+/* інвентар */
+const INV={g:"Обладнання",b:"Будівлі",p:"Планети",l:"Лідери"};
+// де стоїть предмет; порожній рядок означає, що він вільний
+function placeOf(i){const host=i.at&&by(i.at);
+ if(host)return host.c==="s"?`На кораблі: ${def(host).n}${busy(i)?" (поза базою)":""}`:`На планеті: ${def(host).n}${host.on?"":" (неактивна)"}`;
+ if(i.c!=="p")return"";const n=inside(i.u).length;return i.on?`Активна планета${n?`, будівель: ${n}`:""}`:n?`Забудована, будівель: ${n}`:""}
+function sellIds(ids){for(const u of ids){const i=by(u);if(!i||busy(i)||(i.c==="p"&&of("p").length===1))continue;S.scrap+=sellVal(i);inside(u).forEach(x=>x.at=0);S.items=S.items.filter(x=>x!==i)}done()}
+const invKind=i=>i.c==="l"?(i.t===1?"Адмірал":"Губернатор"):i.c==="g"?def(i).t:BC[def(i).c||def(i).b];
+const invValue=i=>i.c==="l"?i.r:i.c==="g"?gearPow(i):i.c==="b"?def(i).i*lm(i):def(i).s;
+const tag=(t,c="border-slate-600 text-slate-300")=>`<span class="rounded border px-1.5 text-xs ${c}">${t}</span>`;
+function invStats(i,placed){const d=def(i),big=(v,c)=>`<b class="text-2xl leading-tight ${c}">${v}</b>`;
+ if(i.c==="l")return leaderText(i);
+ if(i.c==="g")return`<div class="flex gap-1">${tag(SL[d.k],"border-sky-600 text-sky-300")}${tag(d.t)}</div><div>${big(`+${num(gearPow(i))}`,"text-sky-400")} <span class="text-xs text-slate-400">сили</span></div>`;
+ if(i.c==="b")return`<div class="flex flex-wrap gap-1">${tag(BC[d.c],"border-emerald-600 text-emerald-300")}${tag(`Сила ${fmt(buildPow(i))}`,"border-sky-600 text-sky-300")}</div><div>${big(`+${(d.i*lm(i)).toFixed(2)}`,"text-emerald-400")} <span class="text-xs text-slate-400">кр/с базовий${placed?`, на планеті +${income(i).toFixed(2)}`:""}</span></div>`;
+ return`<div class="flex flex-wrap gap-1">${tag(`+${Math.round(d.v*100)}% ${BC[d.b]}`,"border-emerald-600 text-emerald-300")}${tag(`Слотів: ${d.s}`)}</div><div>${big(`+${planetBase(i).toFixed(2)}`,"text-emerald-400")} <span class="text-xs text-slate-400">кр/с базовий</span></div>`}
+function invCard(a){const i=a[0],n=a.length,col=R[i.r][1],place=placeOf(i),only=(i.c==="p"&&of("p").length===1)||(i.c==="l"&&i.t===2),off=busy(i)||only,val=sellVal(i);
+ return`<div class="panel relative flex flex-col gap-2" style="border-left:3px solid ${col}">${n>1?`<span class="absolute top-2 right-2 rounded-md bg-amber-400 text-slate-950 font-bold px-2">x${n}</span>`:""}<div class="flex gap-3 ${n>1?"pr-10":""}">${bigArt(i,"w-12 h-12",30)}<div class="min-w-0"><b class="block text-slate-100 leading-tight">${def(i).n}</b>${badge(i.r)}${"pl".includes(i.c)?"":` <span class="text-xs text-slate-400">р.${i.l}</span>`}</div></div>${invStats(i,!!place)}${place?`<div class="text-xs rounded bg-slate-800 border border-slate-600 px-2 py-1 text-amber-300">${place}</div>`:""}<div class="flex flex-wrap gap-1 mt-auto">${"pl".includes(i.c)?"":btn(i.l>=C.upgrade.max?"Макс. рівень":`Прокачати${n>1?" 1":""} (${upCost(i)})`,`upgrade(${i.u})`,i.l>=C.upgrade.max||S.scrap<upCost(i),"sm")}${btn(`Продати${n>1?" 1":""} (+${val} нано)`,`sellIds([${i.u}])`,off,"sm")}${n>1?btn(`Продати все (+${val*n})`,`sellIds([${a.map(x=>x.u)}])`,off,"sm"):""}</div></div>`}
+function invView(){const all=of(sub),shown=all.filter(i=>(F.r===""||i.r===+F.r)&&(!F.k||invKind(i)===F.k)&&!(F.free&&placeOf(i)));
+ const stacks=Object.values(shown.reduce((g,i)=>{const k=placeOf(i)||i.c==="l"?"u"+i.u:i.t+"-"+i.r+"-"+i.l;(g[k]=g[k]||[]).push(i);return g},{}));
+ const sorts={r:(a,b)=>b.r-a.r||invValue(b)-invValue(a),n:(a,b)=>def(a).n.localeCompare(def(b).n,"uk"),k:(a,b)=>invKind(a).localeCompare(invKind(b),"uk")||b.r-a.r,v:(a,b)=>invValue(b)-invValue(a)};
+ stacks.sort((a,b)=>sorts[F.sort](a[0],b[0]));
+ return`<div class="flex flex-wrap gap-2 mb-3">${Object.entries(INV).map(([k,n])=>btn(`${n} (${of(k).length})`,`sub='${k}';F.k='';render()`,0,sub===k?"on":"")).join("")}</div>
+ <div class="bg-[#151f32] border border-slate-700/80 rounded-lg p-2.5 mb-4">${chips("Рідкість","r",[["","Усі"],...R.map((r,i)=>[String(i),r[0]])])}${chips(sub==="g"?"Тип":"Профіль","k",[["","Усі"],...[...new Set(all.map(invKind))].map(k=>[k,k])])}${chips("Сортування","sort",[["r","Рідкість"],["k","Тип"],["n","Назва"],["v",sub==="g"?"Сила":sub==="b"?"Дохід":"Слоти"]])}<button type="button" role="switch" aria-checked="${!!F.free}" onclick="F.free=!F.free;render()" class="btn sm ${F.free?"on":""}">${F.free?"☑":"☐"} Тільки вільні</button></div>
+ <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${stacks.map(invCard).join("")||'<p class="text-slate-400">Нічого не знайдено. Змініть фільтри або відкрийте контейнер.</p>'}</div>`}
+/* офлайн-резерв */
+const hm=s=>`${Math.floor(s/3600)} год ${String(Math.floor(s%3600/60)).padStart(2,"0")} хв`;
+let activeAcc=0;
+function comeBack(away){const earned=Math.min(away,Math.floor(S.offlineReserve));S.offlineReserve=Math.max(0,S.offlineReserve-earned);
+ const inc=totalIncome(),gain=(inc*(1+Math.min(1,tech("critIncome")))+subsidy())*earned*C.offlineRate;S.credits+=gain;
+ S.offlineReserve=Math.min(S.offlineReserve,maxReserve());
+ pvpTick(away);holding=true;for(const e of [...S.exps]){e.left-=away;if(e.left<=0)finish(e)}holding=false; // експедиції летять увесь реальний час
+ save();render();
+ if(earned>0)show(`<div role="dialog" aria-modal="true" class="panel pop w-full max-w-sm text-center space-y-2"><h2 class="text-xl font-bold text-slate-100">Звіт автономного режиму</h2>${row("Вас не було",hm(away))}${row("Покрито офлайн-резервом",hm(earned))}<div class="rounded-lg border border-slate-700 bg-[#0b1120] p-3"><div class="text-3xl font-bold text-amber-400">+${money(gain)} кр.</div></div><p class="text-xs text-slate-400">Офлайн-дохід нараховується в розмірі ${C.offlineRate*100}% від звичайного.</p>${row("Залишок резерву",`${hm(S.offlineReserve)} / ${hm(maxReserve())}`)}${btn("Прийняти","nextReport()",0,"w-full !py-2")}</div>`);
+ else if(queue.length)nextReport()}
+// чесні реальні секунди відкритої активної вкладки, без прискорення часу
+function recharge(sec_){activeAcc+=sec_;while(activeAcc>=1){activeAcc--;if(Math.random()<1/7200){scanAlert(randomFoe());save()}if(S.offlineReserve>=maxReserve())continue;
+ if(++S.activePlaySec>=C.offlineRecharge){S.offlineReserve=maxReserve();S.activePlaySec=0;save();toast(`Офлайн-резерв відновлено до ${maxReserve()/3600} годин за ${C.offlineRecharge/60} хвилин активної гри!`)}}}
+function toast(text){const el=$("toast");el.textContent=text;el.style.display="block";setTimeout(()=>el.style.display="none",6000)}
+function offlineTip(){const full=S.offlineReserve>=maxReserve();
+ return`<div class="border-t border-slate-700 mt-2 pt-2"><b class="block mb-1">Автономний режим (Офлайн)</b><p class="text-xs text-slate-400">Дохід під час відсутності: ${C.offlineRate*100}%</p>${row("Офлайн-резерв",`${hm(S.offlineReserve)} / ${hm(maxReserve())}`)}${full?'<p class="text-emerald-400">Резерв заряджений на 100%</p>':row("До відновлення",`${Math.floor(S.activePlaySec/60)} / ${C.offlineRecharge/60} хв у грі`,"text-teal-300")+btn(`Зарядити на максимум (${C.cost.reserve} Кристалів)`,"buyReserve()",S.crystals<C.cost.reserve,"sm w-full mt-1")}</div>`}
+let hiddenAt=0; // коли вкладку приховали; 0 — вона видима
+function visibility(){const now=Date.now();
+ if(document.hidden){if(hiddenAt)return;advance(Math.min(90,(now-last)/1000)*speed);last=now;hiddenAt=now;save();return}
+ if(!hiddenAt)return;const away=(now-hiddenAt)/1000;hiddenAt=0;last=now;
+ if(away>60)comeBack(Math.floor(away));else advance(away*speed)} // до хвилини — як звичайна гра
+/* лідери */
+const BON={inc:"дохід планети",def:"сила оборонних будівель",allb:"сила всіх будівель",ECM:"сила РЕБ",E:"дохід енергетики",M:"дохід видобутку",C:"дохід комерції",ship:"сила корабля",Laser:"сила лазерів",Kinetic:"сила кінетики",Plasma:"сила плазми",Missile:"сила ракет",arm:"сила щитів і броні"};
+const randInt=(a,b)=>a+(Math.random()*(b-a+1)|0);
+const leaderRange=(k,r)=>(["inc","allb","ship"].includes(k)?C.leaderGeneral:C.leaderNarrow)[r];
+function makeLeader(r,admiral){if(!admiral&&r===6&&of("l").some(x=>x.t===2))admiral=true; // Август єдиний
+ const it=add("l",admiral?1:r===6?2:0,r),[first,last_]=C.leaderNames;it.name=it.t===2?C.l[2].n:`${rnd(first)} ${rnd(last_)}`;
+ const pool=admiral?["ship","Laser","Kinetic","Plasma","Missile","arm","ECM"]:["inc","allb","E","M","C","def"];
+ const count=r===6?(admiral?3:2):r===5?2:1;
+ it.bon=pool.sort(()=>Math.random()-.5).slice(0,count).map(k=>[k,randInt(...leaderRange(k,r))/100]);return it}
+function leaderText(i){const extra=i.t===1?`<span class="block text-sky-300">Корабель завжди виживає. Слоти: +${C.leaderSlots[i.r].join("/+")}</span>`:i.t===2?'<span class="block text-teal-300">×2 спеціалізація, +1 слот будівлі</span>':"";
+ return`<span class="block text-xs">${i.bon.map(([k,v])=>`<span class="block text-emerald-300">+${Math.round(v*100)}% ${BON[k]}</span>`).join("")}${extra}</span>`}
+const freeLeaders=ship=>of("l").filter(l=>!l.at&&(l.t===1)===ship);
+function leaderSlot(host,lock){const l=leaderOf(host),ship=by(host).c==="s",name=ship?"Адмірал":"Губернатор";
+ if(!l)return emptySlot(name,freeLeaders(ship).length,`openLeader(${host})`,lock).replace('class="','class="w-full ');
+ return`<div class="rounded-lg border-2 bg-[#0b1120] p-2 text-sm" style="border-color:${R[l.r][1]}"><div class="flex gap-2">${ico(l)}<div class="flex-1"><b class="block text-slate-100">${def(l).n}</b><span class="text-xs" style="color:${R[l.r][1]}">${name}, ${R[l.r][0]}</span>${leaderText(l)}</div></div>${btn("Зняти",`detach(${l.u})`,lock,"sm mt-1")}</div>`}
+function openLeader(host){const ship=by(host).c==="s";
+ picker(`Обрати: ${ship?"Адмірала":"Губернатора"}`,freeLeaders(ship).sort((a,b)=>b.r-a.r).map(y=>choice(y,1,leaderText(y),"",`attach(${y.u},${host});hide()`)),"Немає вільних лідерів. Їх дає Скриня Предтеч у Преміум-магазині.")}
+/* преміум і кристали */
+function premLeft(){const s=Math.max(0,(S.premUntil-Date.now())/1000);return s?`${Math.floor(s/86400)} д ${Math.floor(s%86400/3600)} год ${Math.floor(s%3600/60)} хв`:"не активний"}
+function buyPrem(i){const[days,cost]=C.premium.plans[i];if(S.crystals<cost)return;S.crystals-=cost;S.premUntil=Math.max(Date.now(),S.premUntil)+days*86400e3;done()}
+function addCrystals(n){S.crystals+=n;done()}
+function buyReserve(){if(S.crystals<C.cost.reserve||S.offlineReserve>=maxReserve())return;S.crystals-=C.cost.reserve;S.offlineReserve=maxReserve();S.activePlaySec=0;done()}
+function chestDrop(){const r=roll(C.chest.odds);if(Math.random()<C.chest.leaderChance)return makeLeader(r,Math.random()<.5);
+ const c=rnd(["p","b","s","g","t"]);return c==="t"?grantTech(r,true):add(c,pickT(c,r),r)}
+function openChest(n,free){const cost=free?0:n===10?C.chest.ten:C.chest.price;if(free){if(!(S.freeBoxes.chest>0))return;S.freeBoxes.chest--}if(S.crystals<cost)return;S.crystals-=cost;
+ const made=Array.from({length:n},()=>{const it=chestDrop();return{it,sold:false,fresh:it.c==="l"||(it.c==="t"?!it.dup&&techTotal(def(it).e)===1:S.items.filter(x=>x.c===it.c&&x.t===it.t).length===1)}});done();
+ if(n===1)return reveal(made[0].it,"chest");tenBox=["chest"];ten=made.sort((a,b)=>b.it.r-a.it.r);showTen(true)}
+function shopView(){const p=C.premium,card="panel border-purple-500/50";
+ const perks=[`+${p.income*100}% пасивного доходу всіх планет`,`+${p.planets} до ліміту активних планет`,`${p.expeditions} експедиції одночасно`,`+${fmt(p.fleet)} до ліміту сили ескадри`,`Офлайн-резерв ${p.reserve/3600} год`,`+${p.scrap*100}% нано-деталей при продажі`,"Бейдж 👑 PREM у рейтингу"];
+ return`<div class="grid gap-3 md:grid-cols-2"><section class="panel border-amber-500/60" style="background:linear-gradient(180deg,rgba(245,158,11,.12),#151f32)"><h2 class="text-xl font-bold text-amber-300">👑 Преміум-статус</h2><p class="mb-1">Залишилось: <b id="premtime">${premLeft()}</b></p><ul class="list-disc pl-5 text-sm mb-2">${perks.map(x=>`<li>${x}</li>`).join("")}</ul><div class="flex gap-2">${p.plans.map(([d,c],i)=>btn(`${d} днів (${c} 💎)`,`buyPrem(${i})`,S.crystals<c,"flex-1 !border-amber-500")).join("")}</div></section>
+ <section class="${card}" style="background:linear-gradient(180deg,rgba(168,85,247,.14),#151f32)"><h2 class="text-xl font-bold text-purple-300">Скриня Предтеч</h2><p class="text-sm mb-2">${100-C.chest.leaderChance*100}% — предмет будь-якої категорії, ${C.chest.leaderChance*100}% — Лідер (Губернатор або Адмірал порівну). Рідкість: Epic 55%, Legendary 30%, Mythic 12%, Relic 3%.</p><div class="relative w-28 h-28 mx-auto my-2 grid place-items-center"><svg width="72" height="72" viewBox="0 0 32 32" fill="none" stroke="#c084fc" stroke-width="1.3"><path d="M4 14c0-5 4-8 12-8s12 3 12 8v13H4zM4 16h24M13 14h6v6h-6z"/></svg><img src="${C.chest.image}" alt="Скриня Предтеч" class="absolute inset-0 w-28 h-28 object-contain mix-blend-lighten" onload="this.previousElementSibling.style.display='none'" onerror="this.remove()"></div><div class="grid grid-cols-2 gap-2">${btn(`Відкрити (${C.chest.price} 💎)`,"openChest(1)",S.crystals<C.chest.price,"!py-3 !border-purple-500 font-bold")}${btn(`Відкрити ×10 (${C.chest.ten} 💎)`,"openChest(10)",S.crystals<C.chest.ten,"!py-3 !border-purple-500 font-bold")}</div>${freeBtn("chest")}</section></div>
+ <h2 class="font-bold mt-4 mb-2">Банк Зоряних Кристалів (тестовий режим)</h2><div class="grid grid-cols-3 gap-2">${C.crystalBank.map(n=>`<button type="button" class="${card} text-center hover:bg-slate-800" onclick="addCrystals(${n})"><b class="block text-xl text-purple-300">+${fmt(n)}</b><span class="text-xs">Кристалів</span></button>`).join("")}</div>`}
+const DOT='<span class="inline-block w-2 h-2 ml-1.5 align-middle rounded-full bg-rose-500 animate-pulse" role="img" aria-label="нове"></span>';
+const forgeKeys=()=>forgeStacks().filter(a=>a.length>=3).map(a=>a[0].c+"-"+a[0].t+"-"+a[0].r);
+// відвідування вкладки гасить її точку; у Кузні запам’ятовуються вже побачені трійки
+function visit(k){delete S.badges[k];const keys=forgeKeys();S.forgeSeen=k==="forge"?keys:S.forgeSeen.filter(x=>keys.includes(x))}
+const hasDot=k=>k!==tab&&(!!S.badges[k]||k==="forge"&&forgeKeys().some(x=>!S.forgeSeen.includes(x)));
+const VIEWS={
+ shop:()=>shopView(),
+ box:()=>`<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${Object.entries(BOX).map(([k,[n,cs]])=>`<div class="panel"><div class="flex justify-between items-start gap-2"><h2 class="font-bold text-lg">${n}</h2>${tip((k==="sci"?`<b class="block">Epic: ${C.limitShare*100}% — «Командний штаб флоту», Legendary: ${C.limitShare*100}% — «Колоніальна адміністрація». Relic (лише покращений): ${C.critShare*100}% — «Квантове стиснення».</b>`:"")+(k==="col"?`<b class="block">Планета ${C.colPlanetChance*100}%, будівля ${100-C.colPlanetChance*100}%</b>`:"")+Object.values(C.crates).map(x=>`<b class="block mt-1">${x.name}</b>`+(k==="yard"?x.shipOdds:k==="sci"&&x.sciOdds||x.odds).map((o,r)=>`<span class="flex justify-between" style="color:${R[r][1]}"><span>${R[r][0]}</span><span>${o}%</span></span>`).join("")).join(""))}</div><p class="text-sm mb-2">${cs.map(c=>CAT[c]).join(" і ")}</p><div class="grid grid-cols-2 gap-3">${Object.keys(C.crates).map(q=>crateCard(k,q)).join("")}</div></div>`).join("")}</div>`,
+ sci:()=>{const list=k=>C.t.map((d,t)=>({d,t})).filter(x=>x.d.kind===k);
+  const limits=list("limit").map(({d,t})=>{const l=tech(d.e);return`<div class="panel" style="border:2px solid ${R[d.r][1]}"><div class="flex gap-3 items-center">${bigArt({c:"t",t,r:d.r},"w-16 h-16",40)}<div class="flex-1"><h2 class="font-bold text-lg text-slate-100">${d.n}</h2>${badge(d.r)}<p class="text-xs text-slate-400 mt-1">${d.d}</p></div><div class="text-right"><div class="text-2xl font-bold text-amber-400">Рів. ${l} / ${d.e==="fleetLimit"?"∞":C.limitMax}</div><div class="text-sm">${effect(d)}</div></div></div><div class="h-2 rounded-full bg-[#0b1120] mt-2 overflow-hidden"><div class="h-full bg-amber-500" style="width:${d.e==="fleetLimit"?100:l/C.limitMax*100}%"></div></div></div>`}).join("");
+  const crit=list("crit").map(({d,t})=>`<div class="panel flex flex-wrap gap-3 items-center mt-3" style="border:2px solid ${R[6][1]};box-shadow:0 0 18px ${R[6][1]}44">${bigArt({c:"t",t,r:6},"w-16 h-16",40)}<div class="flex-1 min-w-[180px]"><h2 class="font-bold text-lg text-teal-300">${d.n}</h2>${badge(6)}<p class="text-xs text-slate-400 mt-1">${d.d}. Лише з Покращеного наукового контейнера.</p></div><div class="text-right"><div class="text-2xl font-bold text-teal-300">${(tech(d.e)*100).toFixed(1)}%</div><div class="text-xs text-slate-400">екземплярів: ${techTotal(d.e)}</div></div></div>`).join("");
+  const chips=list("chip").map(({d,t})=>{const a=techCounts(d.e),top=a.reduce((m,n,r)=>n?r:m,0),have=techTotal(d.e);
+   return`<div class="panel flex gap-2 ${have?"":"opacity-60"}">${ico({c:"t",t,r:top})}<div class="flex-1 min-w-0"><b class="block text-sm text-slate-100 leading-tight">${d.n}</b><span class="block text-xs text-slate-400">${d.d}</span><span class="relative flex flex-wrap gap-x-2 text-xs">${a.map((n,r)=>n?chipMark(d,n,r):"").join("")||"чипів ще немає"}</span></div><b class="text-emerald-400 whitespace-nowrap">${effect(d)}</b></div>`}).join("");
+  return`<div class="grid gap-3 md:grid-cols-2">${limits}</div>${crit}<h2 class="font-bold mt-4 mb-2">Накопичувальні технології</h2><div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${chips}</div>`},
+ col:()=>{const ps=of("p").sort((a,b)=>b.r-a.r||a.t-b.t),on=ps.filter(p=>p.on),off=ps.filter(p=>!p.on),lim=planetLimit();
+  const block=(title,cls,list,empty)=>`<h2 class="font-bold mt-4 mb-1">${title}</h2><div class="rounded-md border ${cls} bg-[#151f32]">${list.map(p=>planetRow(p,on.length>=lim)).join("")||`<p class="p-3 text-sm text-slate-400">${empty}</p>`}</div>`;
+  return block(`Активні планети ${on.length}/${lim}`,"border-emerald-700",on,"Жодна планета не активна.")+block(`Неактивні планети (${off.length})`,"border-slate-700 opacity-80",off,"Немає неактивних планет.")},
+ exp:()=>{const RGB=["16,185,129","245,158,11","244,63,94"],names=["Успіх","Порожній сектор","Засідка","Катастрофа"];
+  const glow=(i,a)=>`background:linear-gradient(160deg,rgba(${RGB[i]},${a}) 0%,#151f32 75%);box-shadow:inset 0 0 28px rgba(${RGB[i]},.14)`;
+  const ships=sq.map(by).filter(Boolean),pw=ships.reduce((a,x)=>a+shipPow(x),0),d=depthSel[sec],rec=recPower(sec,d),base=ships.length?rewardBase(sec,dur,pw)*depthMult(d):0,nav=base*tech("reward");
+  const loot=i=>Object.keys(LOOT).filter(k=>lootChance(i,dur,k)>0).map(k=>row(LOOT[k],+(lootChance(i,dur,k)*100).toFixed(2)+"%")).join("")||"<p>Трофеїв немає.</p>";
+  const stat=(label,value,sub="")=>`<div class="rounded-lg border border-slate-700 bg-[#0b1120] p-3"><div class="text-xs text-slate-400">${label}</div><div class="text-2xl font-bold">${value}</div><div class="text-xs text-teal-300">${sub}</div></div>`;
+  const hint=["",`Легкі кораблі (${C.lightShips.join(", ")}): +${C.tactic.lootBonus*100}% трофеїв, −${C.tactic.riskCut}% засідки`,`Корабель РЕБ або модуль ECM: −${C.tactic.riskCut}% катастрофи, вищий шанс покращених капсул і кристалів`];
+  const running=S.exps.map(e=>{const t=C.sectors[e.sec],g=e.ships.map(by).filter(Boolean),ed=e.depth||1,o=odds(e.sec,g,ed,e.choice==="risk"),reward=rewardBase(e.sec,e.min,g.reduce((a,x)=>a+shipPow(x),0))*(1+tech("reward"))*depthMult(ed)*(e.choice==="risk"?1+C.event.reward:1);
+   const ev=!hasEvent(e)?"":e.choice?`<div class="mt-3 rounded-lg border border-indigo-500/50 bg-indigo-950/50 px-3 py-2 text-sm"><b>${story(e)[0]}</b>: наказ віддано — <b class="${e.choice==="risk"?"text-rose-300":"text-teal-300"}">${e.choice==="risk"?"ризикнути":"діяти обережно"}</b>. Результат буде в рапорті.</div>`:eventReady(e)?`<div class="mt-3 rounded-lg bg-gradient-to-r from-indigo-950/80 via-purple-950/60 to-indigo-950/80 border-2 border-amber-400/70 shadow-lg shadow-amber-500/15 p-3"><span class="inline-block rounded bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-slate-950">⚡ ПОЗАШТАТНА ПОДІЯ • ПОТРІБНЕ РІШЕННЯ КОМАНДИРА</span><h3 class="mt-2 font-bold text-amber-100">${story(e)[0]}</h3><p class="text-sm text-slate-300 mb-2">${story(e)[1]}</p><div class="grid gap-2 sm:grid-cols-2">${[["risk","Ризикнути",`+${C.event.reward*100}% кредитів, ×${C.event.boxMult} шанс контейнера, +${C.event.risk}% ризику`,"!border-rose-400 !bg-rose-500/15 text-rose-200"],["safe","Діяти обережно","Бонус нано-деталей без ризику","!border-teal-400 !bg-teal-500/15 text-teal-200"]].map(([c,t,s,cls])=>btn(`<b class="block">${t}</b><span class="block text-xs opacity-80">${s}</span>`,`choose(${e.id},'${c}')`,0,`!py-2 ${cls}`)).join("")}</div><p class="text-xs text-slate-400 mt-1">Без відповіді спрацює обережний наказ.</p></div>`:`<p class="mt-3 text-xs text-slate-400">Сенсори слухають сектор: сигнал можливий на ${C.event.at*100}% шляху.</p>`;
+   return`<div class="rounded-xl border-2 border-${t.color}-500 p-4 mb-3" style="${glow(e.sec,.2)}"><div class="flex flex-wrap justify-between items-center gap-3"><div><h2 class="text-xl font-bold text-${t.color}-400">${t.name} · глибина ${DEPTH[ed]}</h2><p class="text-xs text-slate-400">ризик втрат ${+(o[2]+o[3]).toFixed(1)}%${e.insured?" · телепортація активна":""} · нагорода ≈ <b class="text-amber-400">${money(reward)} кр.</b></p></div><div id="t${e.id}" class="text-5xl font-bold tabular-nums text-cyan-200" style="text-shadow:0 0 18px rgba(34,211,238,.6)"></div><button type="button" id="f${e.id}" class="btn !border-purple-500 text-purple-300" onclick="rush(${e.id})"></button></div><div class="h-4 rounded-full bg-[#0b1120] border border-slate-700 mt-3"><div id="b${e.id}" class="h-full rounded-full bg-${t.color}-500 animate-pulse" style="width:0%;box-shadow:0 0 14px rgba(${RGB[e.sec]},.9)"></div></div><div class="mt-3">${hover(`Склад ескадри: <b>${g.length}</b> кораблів (Сила: <b class="text-sky-400">${fmt(g.reduce((a,x)=>a+shipPow(x),0))}</b>)`,tally(g),"cursor-help rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-1.5 text-sm")}</div>${ev}</div>`}).join("");
+  const log=`<div class="panel mt-3"><h2 class="font-bold mb-1">Журнал останньої експедиції</h2>${S.log?logHtml(S.log):'<p class="text-slate-400">Ще не було жодного вильоту.</p>'}</div>`;
+  const head=`<p class="text-sm text-slate-400 mb-2">Активні експедиції: ${S.exps.length}/${maxExps()}${prem()?"":" · з Преміумом можна вести дві"}</p>`;
+  const hold=`<div class="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-950/40 to-[#0d1424] px-4 py-2"><span class="text-2xl" aria-hidden="true">📦</span><div class="flex-1 min-w-[200px]"><b class="text-amber-200">Трофейний трюм (Контейнери уламків: ${S.expCrates} шт.)</b><p class="text-xs text-slate-400">${["Common","Uncommon","Rare","Epic"].map((n,r)=>`<span style="color:${R[r][1]}">${n} ${C.capsule.odds[r]}%</span>`).join(" · ")}</p></div>${btn("Відкрити 1","openCrate(1)",!S.expCrates,"!border-amber-400 text-amber-200 font-semibold")}${btn("Відкрити ×10","openCrate(10)",S.expCrates<10,"!border-amber-400 text-amber-200 font-semibold")}</div>`;
+  if(S.exps.length>=maxExps())return head+hold+running+log;
+  const cards=C.sectors.map((t,i)=>{const dp=S.depth[i],cur=depthSel[i];
+   return`<div class="rounded-xl border-2 p-3 ${sec===i?`border-${t.color}-500`:"border-slate-700"}" style="${glow(i,sec===i?.28:.14)}"><div class="flex justify-between gap-2"><button type="button" class="text-left flex-1" onclick="sec=${i};render()" aria-pressed="${sec===i}"><b class="text-xl text-${t.color}-400">${t.name}</b><span class="block text-xs text-slate-400">${money(t.reward*depthMult(cur))} кр./хв · рекоменд. сила ${fmt(recPower(i,cur))}</span></button>${tip(odds(i,ships,cur).map((c,k)=>row(names[k],+c.toFixed(1)+"%")).join("")+`<b class="block mt-1">Трофеї при успіху (${dur} хв)</b>`+loot(i)+row("Контейнер уламків (за спробу)",+(crateChance(i,cur,dur)*100).toFixed(1)+"%")+row(`Спроб у вашої ескадри (${dur} хв)`,crateRolls(pw,dur))+`<span class="block mt-1 text-amber-200">Кожна ${fmt(C.crateRolls.power)} сили ескадри дає +1 шанс знайти Контейнер уламків (до ${C.crateRolls.max} спроб). Вильоти на 1 і 5 хв мають пропорційно менше спроб.</span>`)}</div>
+    <div class="flex flex-wrap gap-1 my-2">${t.badges.split(" • ").concat("Уламки").map(b=>`<span class="rounded-md border border-${t.color}-500/50 bg-[#0b1120] px-2 py-0.5 text-sm font-semibold">${b}</span>`).join("")}</div>
+    <div class="flex flex-wrap items-center gap-1">${[1,2,3,4,5].map(x=>btn(DEPTH[x],`depthSel[${i}]=${x};sec=${i};render()`,x>dp.max,cur===x?"sm on":"sm")).join("")}<span class="text-xs text-slate-400 ml-1">${dp.max<C.depth.max?`до глибини ${DEPTH[dp.max+1]}: ${dp.wins}/${C.depth.wins}`:"усі глибини відкриті"}</span></div>${hint[i]?`<p class="text-xs text-slate-400 mt-2">${hint[i]}</p>`:""}</div>`}).join("");
+  const fl=of("s").filter(s=>flag(s)&&!busy(s)),o=odds(sec,ships,d);
+  return head+hold+running+`<h2 class="font-bold mb-1">1. Сектор і тривалість</h2><div class="grid gap-3 md:grid-cols-3">${cards}</div><div class="flex flex-wrap gap-1 my-3">${C.times.map(t=>btn(t+" хв",`dur=${t};render()`,0,dur===t?"on":"")).join("")}${tech("expSpeed")?`<span class="self-center text-xs text-teal-300">фактичний час: ${mmss(dur*60*(1-tech("expSpeed")))}</span>`:""}</div>
+   <div class="grid gap-2 sm:grid-cols-3 my-3">${stat("Сила ескадри",`<span class="text-sky-400">${fmt(pw)}</span>`,rec?`рекомендовано ${fmt(rec)}`:"")}${stat("Очікувана нагорода",`<span class="text-amber-400">${money(base+nav)} кр.</span>`,nav>0?`з них +${money(nav)} від навігації`:"при повному успіху")}${stat("Шанс успіху",`<span class="text-emerald-400">${+o[0].toFixed(1)}%</span>`,tactic(sec,ships)?"тактичний бонус активний":"")}</div>
+   ${ships.length&&pw<rec?'<p class="text-sm text-amber-400 mb-2">Сила нижча за рекомендовану: ризик засідки та катастрофи підвищений.</p>':""}
+   <label class="flex items-center gap-2 text-sm mb-2 cursor-pointer"><input type="checkbox" ${insure?"checked":""} ${S.crystals<C.cost.insurance||!sq.some(u=>flag(by(u)))?"disabled":""} onchange="insure=this.checked">Аварійна телепортація (${C.cost.insurance} Кристалів): рятує капітальні кораблі з модулями</label>
+   <div class="flex gap-2">${btn("Очистити","sq=[];render()",!sq.length)}${btn("Відправити експедицію","launch()",!sq.length,"flex-1 !text-base !py-2 !border-cyan-400 !bg-cyan-500/20 text-cyan-200 font-bold")}</div>
+   <div class="flex flex-wrap items-center gap-2 mt-4 mb-1"><h2 class="font-bold">2. Ескадра: сила <span class="text-sky-400">${fmt(pw)}</span> / ${fmt(fleetLimit())} <span class="text-sm font-normal text-slate-400">(кораблів: ${sq.length})</span></h2>${btn("Авто-підбір (Макс)","autoPick()",!of("s").some(s=>!busy(s)),"ml-auto !border-cyan-500 !bg-cyan-500/10 text-cyan-300")}</div>
+   <div class="h-2 rounded-full bg-[#0b1120] border border-slate-700 overflow-hidden mb-2"><div class="h-full bg-sky-500" style="width:${Math.min(100,pw/fleetLimit()*100)}%"></div></div>
+   <div class="flex flex-wrap gap-2 mb-2">${fl.map(x=>btn(`${sq.includes(x.u)?"✓ ":""}${def(x).n}, сила ${fmt(shipPow(x))}`,`squad(${x.u})`,!sq.includes(x.u)&&!fits(x.u),sq.includes(x.u)?"on":"")).join("")||"<p class='text-sm text-slate-400'>Вільних капітальних кораблів немає.</p>"}</div>${massTable()}${log}`},
+ fleet:()=>{const fl=of("s").filter(flag).sort((a,b)=>b.r-a.r||shipPow(b)-shipPow(a));
+  const tabs=`<div class="flex flex-wrap gap-2 mb-3">${[["all",`Загальний огляд (${of("s").length})`],["cap",`Капітальні кораблі (${fl.length})`]].map(([k,n])=>btn(n,`ft='${k}';render()`,0,ft===k?"on":"")).join("")}</div>`;
+  if(ft==="all")return tabs+fleetTable();
+  return tabs+(fl.length?capDock(fl):'<p class="panel">У вас поки немає Капітальних кораблів. Їх можна отримати у Верфі (рідкість Легендарний та вище) або в Аномалії.</p>')},
+ inv:()=>invView(),
+ forge:()=>forgeView()};
+// рядок 1 — головні активності, рядок 2 — управління імперією
+const MAIN_TABS={box:["Контейнери","border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20","border-amber-400 bg-amber-500/20 text-amber-200 shadow-md shadow-amber-500/20"],
+ exp:["Експедиції","border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20","border-cyan-400 bg-cyan-500/20 text-cyan-200 shadow-md shadow-cyan-500/20"],
+ forge:["Кузня","border-orange-500/40 bg-orange-500/10 text-orange-300 hover:bg-orange-500/20","border-orange-400 bg-orange-500/20 text-orange-200 shadow-md shadow-orange-500/20"]};
+const SIDE_TABS={col:"Колонії",fleet:"Флот",sci:"Наука (Технології)",inv:"Інвентар"};
+const navIcon=(k,size)=>`<svg class="shrink-0" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[k]}</svg>`;
+const NAV_ICONS={
+ box:'<path d="M12 2l8 4.5v11L12 22l-8-4.5v-11zM4 6.5l8 4.5 8-4.5M12 11v11"/><circle cx="12" cy="6.5" r="1.3"/>',
+ exp:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.5-6.5"/><circle cx="7.5" cy="14.5" r="1"/>',
+ forge:'<circle cx="9" cy="15" r="3"/><path d="M9 9v3M9 18v3M3 15h3M12 15h3M5 11l2 2M5 19l2-2M11 17l2 2M13 5l4-3 5 5-3 3zM17 8l-6 6M19 13l2 1M16 13v2"/>',
+ col:'<circle cx="12" cy="12" r="6"/><path d="M3 16c3 1 12-3 18-9"/>',
+ fleet:'<path d="M12 2l4 11 5 5-7-1-2 4-2-4-7 1 5-5z"/>',
+ sci:'<path d="M9 3h6M10 3v6l-6 10a1.5 1.5 0 001.3 2h13.4a1.5 1.5 0 001.3-2L14 9V3M7 15h10"/>',
+ inv:'<path d="M3 8h18v13H3zM8 8V4h8v4M3 13h18M10 13v3h4v-3"/>'};
+// фоновий мікро-візерунок: ромби, кола сканера, діагональні лінії
+const NAV_BG={box:"background-image:linear-gradient(45deg,currentColor 1px,transparent 1px),linear-gradient(-45deg,currentColor 1px,transparent 1px);background-size:11px 11px",
+ exp:"background-image:repeating-radial-gradient(circle at 86% 50%,transparent 0 7px,currentColor 7px 8px)",
+ forge:"background-image:repeating-linear-gradient(135deg,currentColor 0 2px,transparent 2px 8px)"};
+// «Зведення командування»: праворуч від меню на широких екранах
+function commandPanel(){const line=(a,b,c="")=>`<span class="flex justify-between gap-4"><span class="text-slate-400">${a}</span><b class="${c}">${b}</b></span>`;
+ return`<aside class="panel hidden lg:flex items-center gap-4 w-[380px] shrink-0" aria-label="Зведення командування"><div class="flex-1 text-sm"><div class="text-xs uppercase tracking-widest text-slate-500 mb-1">Зведення командування</div>${line("Експедиції",`${S.exps.length}/${maxExps()}`,S.exps.length?"text-cyan-300":"text-slate-200")}${line("Статус",prem()?"👑 Преміум активний":"Базовий доступ",prem()?"text-amber-300":"text-slate-200")}</div><button type="button" onclick="ladder()" class="rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 text-sm font-semibold px-3 py-2 whitespace-nowrap">⚔️ PvP-Рейтинг</button></aside>`}
+function navRows(){const tabBtn=(k,label,cls,size)=>`<button type="button" onclick="tab='${k}';note='';render()" ${tab===k?'aria-current="page"':""} class="relative overflow-hidden inline-flex items-center justify-center rounded-lg border ${cls}">${NAV_BG[k]?`<span class="absolute inset-0 opacity-15 pointer-events-none" style="${NAV_BG[k]}" aria-hidden="true"></span>`:""}<span class="relative inline-flex items-center gap-1.5">${navIcon(k,size)}<span>${label}</span>${hasDot(k)?DOT:""}</span></button>`;
+ return`<div class="flex flex-col gap-2 flex-1 min-w-0"><div class="flex flex-wrap gap-2 w-full">${Object.entries(MAIN_TABS).map(([k,[label,idle,on]])=>tabBtn(k,label,`px-5 py-2 min-w-[165px] text-sm font-semibold ${tab===k?on:idle}`,18)).join("")}</div><div class="flex flex-wrap gap-2 w-full">${Object.entries(SIDE_TABS).map(([k,label])=>tabBtn(k,label,`px-3 py-1 text-sm ${tab===k?"bg-slate-800 border-slate-500 text-white":"bg-slate-900/80 border-slate-700/80 text-slate-300 hover:bg-slate-800"}`,14)).join("")}</div></div>${commandPanel()}`}
+function render(){tidy();visit(tab);S.offlineReserve=Math.min(S.offlineReserve,maxReserve());of("p").filter(p=>p.on).slice(planetLimit()).forEach(p=>p.on=0);sq=sq.filter(u=>by(u)&&!busy(by(u)));while(sqPow()>fleetLimit())sq.pop();top_();
+ $("nav").innerHTML=navRows();
+ const shop=$("shopbtn");shop.className=`rounded-lg px-3 py-1.5 flex items-center gap-2 bg-gradient-to-r border text-amber-200 font-semibold shadow-md ${tab==="shop"?"from-amber-500/40 via-purple-500/40 to-amber-500/40 border-amber-300 shadow-amber-500/40":"from-amber-500/20 via-purple-500/20 to-amber-500/20 hover:from-amber-500/30 hover:to-purple-500/30 border-amber-400/50 shadow-amber-500/15"}`;
+ put("v_shop",hasDot("shop")?DOT:"");
+ $("main").innerHTML=VIEWS[tab]();timer()}
+function timer(){pvpClock();
+ const fresh_=S.exps.find(e=>hasEvent(e)&&!e.choice&&!e.seen&&eventReady(e));if(fresh_){fresh_.seen=1;mark("exp");render();return}for(const e of S.exps){const el=$("t"+e.id);if(!el)continue;const s=Math.max(0,Math.ceil(e.left));el.textContent=`${s/60|0}:${String(s%60).padStart(2,"0")}`;
+ $("b"+e.id).style.width=Math.min(100,100*(1-e.left/(e.total||e.min*60)))+"%";const f=$("f"+e.id);f.textContent=`Завершити зараз (${rushCost(e)} 💎)`;f.disabled=S.crystals<rushCost(e)}
+ const p=$("premtime");if(p)p.textContent=premLeft()}
+let critAcc=0;
+// раз на ігрову секунду — кидок на ×2; за великий проміжок (офлайн) береться середнє значення
+function critRoll(sec_){const p=Math.min(1,tech("critIncome"));critAcc+=sec_;const n=Math.floor(critAcc);critAcc-=n;if(!p||!n)return;
+ let hits=0;if(n>1000)hits=n*p;else for(let i=0;i<n;i++)if(Math.random()<p)hits++;
+ if(!hits)return;S.credits+=totalIncome()*hits;const el=$("v_cr");if(el&&el.classList){el.classList.add("crit");top_();setTimeout(()=>el.classList.remove("crit"),500)}}
+function advance(sec_){S.credits+=(totalIncome()+subsidy())*sec_;critRoll(sec_);pvpTick(sec_);for(const e of [...S.exps]){e.left-=sec_;if(e.left<=0)finish(e)}}
+
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S)fresh();
+if(S.colOpened===undefined)S.colOpened=S.id>4?C.unlock.all:0; // старе збереження з прогресом: етапи пройдені
+S.expSec=S.expSec||0;
+pvpInit();
+// капсули старого зразка стають Контейнерами уламків; Скриня Предтеч лишається у магазині
+for(const k of Object.keys(S.freeBoxes))if(k!=="chest"){S.expCrates+=S.freeBoxes[k];delete S.freeBoxes[k]}
+const seenAt=S.time||Date.now(); // запам’ятовуємо до будь-якого save()
+if(S.offlineReserve==null){S.offlineReserve=C.maxOfflineReserve;S.activePlaySec=0}
+if(!S.exps){S.exps=S.exp?[{...S.exp,id:S.id++}]:[];delete S.exp;S.premUntil=S.premUntil||0}
+// Лідери з попередніх шкал: те саме місце всередині діапазону, але в новому
+if(S.lv!==3){const prev=S.lv===2,v1={3:[10,15],4:[20,25],5:[20,30],6:[30,40]},gen={3:[8,12],4:[14,18],5:[18,24],6:[25,30]},nar={3:[15,22],4:[28,35],5:[35,45],6:[50,60]};
+ for(const l of S.items.filter(i=>i.c==="l"))l.bon=l.bon.map(([k,v])=>{const general=["inc","allb","ship"].includes(k),[a,b]=(prev?general?gen:nar:v1)[l.r],[lo,hi]=(general?C.leaderGeneral:C.leaderNarrow)[l.r],q=Math.min(1,Math.max(0,(v*100-a)/(b-a)));return[k,Math.round(lo+q*(hi-lo))/100]});
+ S.lv=3;save()}
+if(!S.tech){const old=["planetLimit","fleetLimit","Laser","Kinetic","Plasma","Missile","Shield","Armor","ECM","income","reward","E","M","C","D","ship","build","scrap","risk","upcost"];S.tech={};
+ for(const i of S.items.filter(i=>i.c==="t")){const e=old[i.t];if(e==="risk"){S.scrap+=R[i.r][3];continue}
+  (S.tech[e]||(S.tech[e]=[0,0,0,0,0,0,0]))[e.endsWith("Limit")?4:i.r]++}
+ S.items=S.items.filter(i=>i.c!=="t");save()}
+if(S.sv!==2){const old=["Скаут","Перехоплювач","Штурмовик","Бомбардувальник","Корвет","Ракетний фрегат","Ударний есмінець","Легкий крейсер","Корабель РЕБ","Важкий крейсер","Лінійний крейсер","Ескортний авіаносець","Лінкор","Важкий авіаносець","Облоговий монітор","Дредноут класу «Імператор»","Флагманський авіаносець «Бастіон»","Титан класу «Левіафан»","Зоряний руйнівник «Немезида»","Ковчег Предтеч «Омега»"];
+ S.items.filter(i=>i.c==="s").forEach(i=>{i.t=C.s.findIndex(s=>s.n===old[i.t]);i.r=C.s[i.t].r});S.sv=2;save()}
+if(S.gv!==2){const old=S.items.filter(i=>i.c==="g");old.forEach(i=>S.scrap+=R[i.r][3]*i.l);S.items=S.items.filter(i=>i.c!=="g");S.gv=2;save();
+ if(old.length)show(`<div class="panel max-w-sm text-center"><p>Арсенал оновлено: старі модулі (${old.length}) обміняно на нано-деталі.</p>${btn("Закрити","hide()")}</div>`)}
+render();
+const awayAtStart=Math.max(0,Math.floor((Date.now()-seenAt)/1000));
+if(awayAtStart>60)comeBack(awayAtStart);else advance(awayAtStart);
+let n=0,wasPrem=prem();
+setInterval(()=>{const now=Date.now();if(hiddenAt)return;const gap=(now-last)/1000;last=now;
+ if(gap>90)comeBack(Math.floor(gap)); // комп’ютер спав або браузер призупинив вкладку
+ else{advance(gap*speed);if(gap<5)recharge(gap)}
+ timer();chatTick();
+ if(wasPrem!==prem()){wasPrem=prem();render()}
+ if(++n%4===0){top_();save();document.querySelectorAll("[data-cost]").forEach(b=>b.disabled=S.credits<+b.dataset.cost);const bl=$("bal");if(bl)bl.textContent=fmt(S.credits)}},250);
+addEventListener("beforeunload",save);
+document.addEventListener("visibilitychange",visibility);
+if(document.hidden)visibility();
+</script>
+</body>
+</html>
