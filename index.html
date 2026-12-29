@@ -2,9 +2,9 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Enthusiasm Space — тактичний термінал</title>
+<title>Enthusiasm Space</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 body{background:#050811;color:#cbd5e1;font-family:'IBM Plex Sans Condensed',system-ui,sans-serif}
@@ -33,6 +33,7 @@ body{background:#050811;color:#cbd5e1;font-family:'IBM Plex Sans Condensed',syst
 <main id="main" class="px-3 pb-20 max-w-6xl mx-auto"></main>
 <div id="toast" role="status" style="display:none" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 rounded-lg border border-emerald-600 bg-[#151f32] px-4 py-2 text-emerald-300 shadow-xl"></div>
 <button type="button" onclick="openChat()" class="fixed bottom-4 right-4 z-10 flex items-center gap-2 rounded-full border border-indigo-400/60 bg-[#151f32] px-4 py-2 text-sm font-semibold text-indigo-200 shadow-lg shadow-indigo-500/30 hover:bg-indigo-900/60">💬 Загальний чат <span id="v_chat"></span></button>
+<div id="auth" class="fixed inset-0 z-40 place-items-center bg-[#050811]/95 p-4" style="display:grid"></div>
 <div id="modal" class="fixed inset-0 z-20 hidden place-items-center bg-black/70 p-4"></div>
 <script>
 /* ===================== GAME_CONFIG: редагуйте тут =====================
@@ -54,7 +55,7 @@ const GAME_CONFIG={
  pvp:{energy:5,premEnergy:8,energyHours:2,flight:600,scanCost:200,minPower:5000,minExpMin:60,range:[.7,1.5],shieldHours:4,premShieldHours:8,loot:.2,salvage:.3,winLoss:[.05,.15],loseLoss:[.15,.25],repair:1800,repairCost:10},
  leagues:[[0,"Новачок"],[5000,"Ветеран"],[25000,"Гранд-адмірал"]], // ранг за Силою Імперії
  synergy:.1, // бонус моно-сету (секція корабля) та моно-забудови (планета)
- unlock:{early:15,all:50}, // відкриттів звичайної Колонізації для розблокування
+ unlock:{early:15,all:25}, // відкриттів звичайної Колонізації для розблокування
  planetGuarantee:10, // якщо за стільки звичайних відкриттів Колонізації не випала планета, це відкриття дасть її
  planetLimitAfter:4, // базовий ліміт планет після завершення дотації
  // експедиції: тактика, події, глибина, трофейні контейнери, втрати
@@ -89,10 +90,10 @@ const GAME_CONFIG={
  upgrade:{max:10,perLevel:.15,cost:25}, // ціна = cost × (рідкість+1) × рівень^1.5
  sectors:[ // odds %: успіх, порожньо, засідка, катастрофа; reward — кредитів за хвилину
   // loot: базові шанси трофеїв при успіху; nano:[шанс, мін, макс]; gearOdds/shipOdds — ваги рідкостей 0..6
-  {name:"Безпечний пояс",color:"emerald",reward:8,odds:[88,9,2.8,.2],badges:"Тільки Кредити",loot:null},
-  {name:"Туманність",color:"amber",reward:16,odds:[65,15,16,4],badges:"Кредити • Нано-деталі • Модулі • Кораблі (до Епічного)",
+  {name:"Безпечний пояс",color:"emerald",reward:14.4,odds:[88,9,2.8,.2],badges:"Тільки Кредити",loot:null},
+  {name:"Туманність",color:"amber",reward:28.8,odds:[65,15,16,4],badges:"Кредити • Нано-деталі • Модулі • Кораблі (до Епічного)",
    loot:{nano:[.12,15,60],gear:.035,ship:.012,tech:0,gearOdds:[55,25,12,5,0,0,0],shipOdds:[72,20,6.2,1.65,0,0,0]}},
-  {name:"Аномалія",color:"rose",reward:35,odds:[45,15,28,12],badges:"Кредити • Нано • Модулі • Кораблі • Технології (усі рідкості)",
+  {name:"Аномалія",color:"rose",reward:63,odds:[45,15,28,12],badges:"Кредити • Нано • Модулі • Кораблі • Технології (усі рідкості)",
    loot:{nano:[.18,30,120],gear:.045,ship:.015,tech:.008,gearOdds:[55,25,12,5,2.5,.5,.05],shipOdds:[72,20,6.2,1.65,.13,.02,.005]}}],
  lootTime:{1:.5,5:.8,15:1,30:1.3}, // множник шансу знахідки за тривалість
  times:[1,5,15,30],
@@ -159,7 +160,15 @@ const GAME_CONFIG={
  {n:"Зоряний перетворювач матерії",c:"M",i:4.4,w:220,r:6,imageUrl:""},
  {n:"Сфера Дайсона",c:"E",i:4.2,w:220,r:6,imageUrl:""},
  {n:"Нексус Вільних Світів",c:"C",i:4.8,w:220,r:6,imageUrl:""},
- {n:"Бастіон Вічності",c:"D",i:0.8,w:12600,r:6,imageUrl:""}],
+ {n:"Бастіон Вічності",c:"D",i:0.8,w:12600,r:6,imageUrl:""},
+ {n:"Автоматичний лазерний ДОТ",c:"D",i:0.04,w:567,r:0,imageUrl:""},
+ {n:"Орбітальне мінне поле",c:"D",i:0.07,w:945,r:1,imageUrl:""},
+ {n:"Сенсорний бастіон",c:"D",i:0.07,w:1020,r:1,imageUrl:""},
+ {n:"Батарея гаусс-перехоплювачів",c:"D",i:0.11,w:1611,r:2,imageUrl:""},
+ {n:"Плазмовий зенітний комплекс",c:"D",i:0.11,w:1760,r:2,imageUrl:""},
+ {n:"Фазовий відбивач",c:"D",i:0.2,w:2750,r:3,imageUrl:""},
+ {n:"Сингулярна оборонна матриця",c:"D",i:0.32,w:4400,r:4,imageUrl:""},
+ {n:"Гравітаційний форт",c:"D",i:0.5,w:7200,r:5,imageUrl:""}],
  // Кораблі: r — фіксована рідкість (0..6), w — сила; m,s,d — слоти (лише капітальні кораблі, r≥4)
  s:[
  {n:"Скаут",r:0,w:10,imageUrl:""},
@@ -352,7 +361,7 @@ const GAME_CONFIG={
  critShare:.25   // частка реліктових випадінь Покращеного наукового контейнера, що дають «Квантове стиснення»
 };
 /* ===================== ЛОГІКА ===================== */
-const C=GAME_CONFIG,R=C.rarities,KEY="star-empire-v4",$=id=>document.getElementById(id);
+const C=GAME_CONFIG,R=C.rarities,$=id=>document.getElementById(id);
 const CAT={p:"Планети",b:"Будівлі",s:"Кораблі",g:"Обладнання",t:"Технології"},BC={E:"Енергетика",M:"Видобуток",C:"Комерція",D:"Оборона"},SL={M:"Main",S:"Secondary",D:"Defense"};
 const BOX={col:["Колонізація",["p","b"]],yard:["Верф",["s"]],arm:["Арсенал",["g"]],sci:["Наука",["t"]]};
 const ICON={l:'<circle cx="16" cy="10" r="5"/><path d="M5 29c1-8 5-11 11-11s10 3 11 11M10 4l3 3 3-5 3 5 3-3"/>',p:'<circle cx="16" cy="16" r="8"/><ellipse cx="16" cy="16" rx="14" ry="4" transform="rotate(-20 16 16)"/>',b:'<path d="M4 28h24M7 28V14l7-5v19M14 17h11v11M19 21h2"/>',s:'<path d="M16 3l5 15 7 7-9-2-3 6-3-6-9 2 7-7z"/>',g:'<circle cx="16" cy="16" r="6"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8"/>',t:'<ellipse cx="16" cy="16" rx="13" ry="5"/><ellipse cx="16" cy="16" rx="13" ry="5" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="13" ry="5" transform="rotate(120 16 16)"/>'};
@@ -362,11 +371,8 @@ const mark=(...tabs)=>{if(S.badges)for(const k of tabs)S.badges[k]=1};
 function subsidy(){return S.colOpened<C.subsidyOpens?C.baseIncome:0}
 function add(c,t,r){if(c==="p"||c==="b"||c==="l"&&t!==1)mark("col","inv");else if(c==="s"||c==="g"||c==="l")mark("fleet","inv");
  const it={u:S.id++,c,t,r,l:1,at:0,on:0};S.items.push(it);return it}
-function fresh(){S={colOpened:0,expSec:0,lv:3,offlineReserve:C.maxOfflineReserve,activePlaySec:0,sv:2,gv:2,tech:{},credits:C.start.credits,scrap:C.start.scrap,crystals:0,id:1,items:[],exps:[],premUntil:0,time:Date.now(),
- ai:Array.from({length:50},(_,i)=>Math.round(40*Math.pow(1.16,i)*(.85+Math.random()*.3)))};
+function fresh(){S={colOpened:0,expSec:0,lv:3,offlineReserve:C.maxOfflineReserve,activePlaySec:0,sv:2,gv:2,tech:{},credits:C.start.credits,scrap:C.start.scrap,crystals:0,id:1,items:[],exps:[],premUntil:0,time:Date.now()};
  const p=add("p",4,0);p.on=1;add("b",0,0).at=p.u;add("s",2,0);pvpInit()}
-function save(){S.time=hiddenAt||Date.now(); // поки вкладка прихована, час відходу не оновлюється
- try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 const def=i=>i.c==="l"?{...C.l[i.t],n:i.name}:C[i.c][i.t],by=u=>S.items.find(i=>i.u===u),of=c=>S.items.filter(i=>i.c===c),inside=u=>S.items.filter(i=>i.at===u&&i.c!=="l"),leaderOf=u=>u?S.items.find(i=>i.c==="l"&&i.at===u):null;
 const prem=()=>S.premUntil>Date.now(),maxReserve=()=>prem()?C.premium.reserve:C.maxOfflineReserve,maxExps=()=>prem()?C.premium.expeditions:1;
@@ -410,7 +416,6 @@ const planetBase=p=>def(p).i*(1+tech("income")+tech(def(p).b))*(1+gb(p.u,"inc")+
 const planetTotal=p=>planetBase(p)+inside(p.u).reduce((a,b)=>a+income(b),0);
 const totalIncome=()=>of("p").filter(p=>p.on).reduce((a,p)=>a+planetTotal(p),0);
 const power=()=>Math.round(of("s").reduce((a,s)=>a+shipPow(s),0)+active().reduce((a,b)=>a+buildPow(b),0));
-const rank=()=>1+S.ai.filter(x=>x>power()).length;
 const sellVal=i=>Math.ceil(R[i.r][3]*i.l*(1+tech("scrap"))*(prem()?1+C.premium.scrap:1)-1e-9);
 const upCost=i=>Math.floor(C.upgrade.cost*(i.r+1)*i.l**1.5*(1-tech("upcost")));
 const price=k=>C.crates[k].price;
@@ -419,7 +424,7 @@ const fmt=n=>Math.floor(n).toLocaleString("uk-UA"),rnd=a=>a[Math.random()*a.leng
 function roll(odds){let x=Math.random()*odds.reduce((a,b)=>a+b,0);return odds.findIndex(o=>o>0&&(x-=o)<0)}
 
 // усе, крім технологій, має фіксовану рідкість
-function pickT(c,r,not){const all=C[c].map((_,n)=>n).filter(n=>!"spbg".includes(c)||C[c][n].r===r),other=all.filter(n=>n!==not);return rnd(other.length?other:all)}
+function pickT(c,r,not){const cat=c==="b"&&rnd(["E","M","C","D"]);const all=C[c].map((_,n)=>n).filter(n=>!"spbg".includes(c)||C[c][n].r===r&&(!cat||C[c][n].c===cat)),other=all.filter(n=>n!==not);return rnd(other.length?other:all)}
 const plus=(v,w="від технологій")=>v>.004?` (+${+v.toFixed(v<10?2:0)} ${w})`:"";
 const shipRaw=s=>def(s).w+inside(s.u).reduce((a,g)=>a+def(g).w*lm(g),0);
 const shipTxt=s=>`${fmt(shipPow(s))}${plus(shipPow(s)-shipRaw(s))}`;
@@ -464,9 +469,9 @@ function autoPick(){sq=[];const free_=of("s").filter(s=>!busy(s)).sort((a,b)=>sh
 const tip=html=>`<span class="group relative inline-block shrink-0"><button type="button" tabindex="0" aria-label="Шанси" class="w-5 h-5 rounded-full border border-slate-500 text-xs leading-none">?</button><span class="hidden group-hover:block group-focus-within:block absolute right-0 top-full z-50 w-56 rounded border border-slate-500 bg-[#0b1120] p-2 text-left text-xs font-normal shadow-xl">${html}</span></span>`;
 // SVG лежить під картинкою: якщо файл не знайдено, img прибирається і видно іконку
 function crateCard(k,q){if(!unlocked(k,q)){const need=unlockAt(k,q);
- return`<div class="flex flex-col gap-2"><div class="flex flex-col items-center justify-center gap-2 p-3 rounded-lg border border-dashed border-slate-700 bg-[#0b1120] text-center min-h-[200px]" aria-disabled="true"><span class="text-4xl opacity-60">🔒</span><b class="text-slate-400">${C.crates[q].name}</b><span class="text-xs text-slate-400">Відкрийте звичайну Колонізацію: ${S.colOpened} / ${need}</span><span class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"><span class="block h-full bg-sky-500" style="width:${S.colOpened/need*100}%"></span></span></div></div>`}
+ return`<div class="flex flex-col gap-2"><div class="flex flex-col items-center justify-center gap-2 p-3 rounded-lg border border-dashed border-slate-700 bg-[#0b1120] text-center min-h-[200px]" aria-disabled="true"><span class="text-4xl opacity-60">🔒</span><b class="text-slate-400">${C.crates[q].name}</b><span class="text-xs text-slate-400">Відкрийте звичайну Колонізацію: ${S.colOpened} / ${need}</span><span class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"><span class="block h-full bg-sky-500" style="width:${S.colOpened/need*100}%"></span></span></div>${freeBtn(k+"_"+q)}</div>`}
  const src=C.crateImages[k+"_"+q],plusBox=q==="plus",col=plusBox?"#f59e0b":"#64748b",ic={col:ICON.p,yard:ICON.s,arm:ICON.g,sci:ICON.t}[k],cost=price(q);
- return`<div class="flex flex-col gap-2"><button type="button" data-cost="${cost}" onclick="openBox('${k}','${q}')" ${S.credits<cost?"disabled":""} style="background:linear-gradient(180deg,rgba(${plusBox?"245,158,11,.16":"56,189,248,.12"}) 0%,#0b1120 100%);box-shadow:inset 0 0 ${plusBox?"20px rgba(245,158,11,.10)":"18px rgba(56,189,248,.08)"}" class="enabled:hover:brightness-125 flex flex-col items-center p-3 rounded-lg bg-[#0b1120] border transition-all cursor-pointer enabled:hover:-translate-y-0.5 enabled:hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed ${plusBox?"border-amber-500/60 enabled:hover:border-amber-400":"border-slate-700 enabled:hover:border-sky-400"}"><span class="relative w-28 h-28 grid place-items-center overflow-hidden rounded-md"><svg width="72" height="72" viewBox="0 0 32 32" fill="none" stroke="${col}" stroke-width="1.3">${ic}</svg>${src?`<img src="${src}" alt="" class="absolute inset-0 w-28 h-28 object-contain mix-blend-lighten" onload="this.previousElementSibling.style.display='none'" onerror="this.remove()">`:""}</span><span class="mt-2 font-semibold text-slate-100">${C.crates[q].name}</span><span class="text-sm ${plusBox?"text-amber-400":"text-slate-400"}">${fmt(cost)} кр</span></button><button type="button" class="btn sm w-full disabled:opacity-40" data-cost="${cost*10}" onclick="openTen('${k}','${q}')" ${S.credits<cost*10?"disabled":""}>Відкрити ×10 (${fmt(cost*10)} кр.)</button></div>`}
+ return`<div class="flex flex-col gap-2"><button type="button" data-cost="${cost}" onclick="openBox('${k}','${q}')" ${S.credits<cost?"disabled":""} style="background:linear-gradient(180deg,rgba(${plusBox?"245,158,11,.16":"56,189,248,.12"}) 0%,#0b1120 100%);box-shadow:inset 0 0 ${plusBox?"20px rgba(245,158,11,.10)":"18px rgba(56,189,248,.08)"}" class="enabled:hover:brightness-125 flex flex-col items-center p-3 rounded-lg bg-[#0b1120] border transition-all cursor-pointer enabled:hover:-translate-y-0.5 enabled:hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed ${plusBox?"border-amber-500/60 enabled:hover:border-amber-400":"border-slate-700 enabled:hover:border-sky-400"}"><span class="relative w-28 h-28 grid place-items-center overflow-hidden rounded-md"><svg width="72" height="72" viewBox="0 0 32 32" fill="none" stroke="${col}" stroke-width="1.3">${ic}</svg>${src?`<img src="${src}" alt="" class="absolute inset-0 w-28 h-28 object-contain mix-blend-lighten" onload="this.previousElementSibling.style.display='none'" onerror="this.remove()">`:""}</span><span class="mt-2 font-semibold text-slate-100">${C.crates[q].name}</span><span class="text-sm ${plusBox?"text-amber-400":"text-slate-400"}">${fmt(cost)} кр</span></button><button type="button" class="btn sm w-full disabled:opacity-40" data-cost="${cost*10}" onclick="openTen('${k}','${q}')" ${S.credits<cost*10?"disabled":""}>Відкрити ×10 (${fmt(cost*10)} кр.)</button>${freeBtn(k+"_"+q)}</div>`}
 function info(i){const d=def(i);
  if(i.c==="p")return`${slots(i)} слотів, база ${planetBase(i).toFixed(2)} кр/с, +${d.v*100|0}% ${BC[d.b]}`;
  if(i.c==="b")return`${BC[d.c]}: +${income(i).toFixed(2)} кр/с${plus(income(i)-incomeRaw(i))}, сила ${fmt(buildPow(i))}${plus(buildPow(i)-def(i).w*lm(i))}`;
@@ -547,7 +552,7 @@ function sell(u){const i=by(u);if(busy(i))return;S.scrap+=sellVal(i);inside(u).f
 function toggle(u){const p=by(u);if(!p.on&&of("p").filter(x=>x.on).length>=planetLimit())return;p.on=p.on?0:1;done()}
 function attach(u,host){if(!u)return;by(+u).at=host;done()}
 function detach(u){by(u).at=0;done()}
-function done(){save();render()}
+function done(){save();render();saveSoon()}
 // після будь-яких змін повертає в інвентар те, що лишилося без господаря або без слота
 function tidy(){const ids=new Set(S.items.map(i=>i.u));S.items.forEach(i=>{if(i.at&&!ids.has(i.at))i.at=0});
  of("p").forEach(p=>inside(p.u).slice(slots(p)).forEach(b=>b.at=0));
@@ -555,7 +560,11 @@ function tidy(){const ids=new Set(S.items.map(i=>i.u));S.items.forEach(i=>{if(i.
 
 const unlockAt=(box,kind)=>box==="col"&&kind==="basic"?0:(box==="col"||box==="yard"&&kind==="basic")?C.unlock.early:C.unlock.all;
 const unlocked=(box,kind)=>S.colOpened>=unlockAt(box,kind);
-function drop(box,kind){if(box==="col"&&kind==="basic")S.colOpened++;
+// одноразові подарунки на порогах розблокування
+function unlockRewards(){const give=(flag_,at,boxes,n,text)=>{if(S.colOpened<at||S[flag_])return;S[flag_]=1;for(const k of boxes)for(let x=0;x<n;x++)addFree(k);toast(text)};
+ give("gift15",C.unlock.early,["yard_basic"],10,"Нагорода: 10 безкоштовних контейнерів Верфі!");
+ give("gift25",C.unlock.all,["col_basic","yard_basic","arm_basic","sci_basic"],5,"Нагорода: по 5 безкоштовних контейнерів кожного виду!")}
+function drop(box,kind){if(box==="col"&&kind==="basic"){S.colOpened++;unlockRewards()}
  const sure=box==="col"&&kind==="basic"&&S.colOpened===C.planetGuarantee&&!S.gotPlanet;
  const c=box==="col"?(sure||Math.random()<C.colPlanetChance?"p":"b"):rnd(BOX[box][1]),r=roll(C.crates[kind][box==="yard"?"shipOdds":box==="sci"&&kind==="plus"?"sciOdds":"odds"]),it=c==="t"?grantTech(r,kind==="plus"):add(c,pickT(c,r),r);if(box==="col"&&kind==="basic"&&it.c==="p")S.gotPlanet=1;
  return it}
@@ -605,157 +614,242 @@ function reveal(it,box,kind){const d=def(it),col=R[it.r][1],glow=it.r>=3?`0 0 ${
  ${box==="exp"?btn(`Відкрити ще · є ${S.expCrates}`,"openCrate(1)",!S.expCrates,"w-full !py-3 !border-amber-400 font-bold"):""}${box&&box!=="chest"&&box!=="exp"?`<button type="button" class="w-full rounded-lg py-3 text-base bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-lg shadow-amber-500/20 disabled:opacity-40 disabled:cursor-not-allowed" data-cost="${cost}" onclick="openBox('${box}','${kind}')" ${S.credits<cost?"disabled":""}>Відкрити ще раз (${fmt(cost)} кр.)</button><div class="text-xs text-slate-400 -mt-2">Залишок: <span id="bal">${fmt(S.credits)}</span> кр.</div>`:""}<div class="grid grid-cols-2 gap-2 w-full">${canSell(it)?`<button type="button" class="rounded-lg border py-2 bg-slate-800 hover:bg-rose-950/60 border-slate-700 hover:border-rose-500/50 text-slate-300 text-sm" onclick="sell(${it.u});hide()">Продати (+${sellVal(it)} нано)</button>`:""}<button type="button" class="rounded-lg border border-slate-700 py-2 bg-slate-800/60 hover:bg-slate-800 text-slate-300 text-sm ${canSell(it)?"":"col-span-2"}" onclick="hide()">Забрати</button></div></div></div>`)}
 function show(h){reportOpen=false;modalKind="";$("modal").onclick=null;$("modal").innerHTML=h;$("modal").style.display="grid"}
 function hide(){reportOpen=false;modalKind="";$("modal").style.display="none"}
-let rf="all",lt="power";
-const foeName=i=>"Імперія ШІ №"+(i+1);
-function ladder(filter,table){delete S.badges.rank;put("v_dot","");rf=filter||rf;lt=table||lt;const glory=lt==="glory",me=glory?S.glory:power();
- const all=[{n:"Ваша імперія",p:me,me:true},...S.ai.map((p,i)=>({n:foeName(i),p:glory?foeGlory(i):p,i}))].sort((a,b)=>b.p-a.p||(b.me?1:0)-(a.me?1:0)).map((x,k)=>({...x,pos:k+1}));
- const at=all.findIndex(x=>x.me),next=all[at-1],list=rf==="top"?all.slice(0,10):rf==="near"?all.slice(Math.max(0,at-5),at+6):all,medal=["bg-amber-400 text-slate-900","bg-slate-300 text-slate-900","bg-orange-700 text-white"],unit=glory?"Очок Слави":"Сили Імперії";
- show(`<div role="dialog" aria-modal="true" aria-label="Галактичний рейтинг імперій" class="panel max-w-2xl w-full max-h-[85vh] flex flex-col gap-2"><div class="flex justify-between items-center gap-2"><h2 class="text-xl font-bold text-slate-100">Галактичний рейтинг імперій</h2><button type="button" onclick="hide()" aria-label="Закрити" class="btn !text-2xl !px-3 leading-none">✕</button></div><div class="flex flex-wrap gap-1">${btn("Загальний рейтинг (Сила)","ladder(null,'power')",0,glory?"":"on")}${btn("Зала Слави (PvP)","ladder(null,'glory')",0,glory?"on":"")}${btn("Тест: Імітувати напад на мене","testAttack()",!!S.incoming,"ml-auto !border-rose-500 text-rose-300")}</div>${pvpProgress()}<div class="rounded-lg border border-sky-700 bg-sky-950/40 p-2 text-sm">${next?`Ваша позиція: <b>${at+1}</b>. Щоб обігнати «${next.n}», не вистачає <b class="text-sky-400">${fmt(next.p-me+1)}</b> ${unit}.`:"Вітаємо! Ви на 1-му місці в галактиці."}</div><div class="flex flex-wrap gap-1">${[["all",`Усі (${all.length})`],["top","Топ-10"],["near","Сусіди (±5 місць)"]].map(([k,n])=>btn(n,`ladder('${k}')`,0,rf===k?"on":"")).join("")}</div><div class="overflow-y-auto min-h-0"><table class="w-full text-sm border-separate border-spacing-y-1"><thead class="text-xs text-slate-400 text-left"><tr><th class="px-2">Місце</th><th>Імперія</th><th class="text-right">${glory?"Слава":"Сила"}</th><th class="text-right px-2">Різниця</th></tr></thead><tbody>${list.map(x=>{const d=x.p-me,c=x.me?"bg-sky-950/50 border-y border-sky-500":"bg-[#0b1120]",on=x.me||online(x.i),pr=x.me?prem():foePrem(x.i);
- return`<tr ${x.me?"":`class="cursor-pointer hover:brightness-150" onclick="playerCard(${x.i},'ladder()')"`}><td class="px-2 py-1 ${c}"><span class="inline-grid place-items-center w-7 h-7 rounded-full font-bold ${medal[x.pos-1]||""}">${x.pos}</span></td><td class="${c}"><span class="inline-block w-2 h-2 rounded-full mr-1 ${on?"bg-emerald-400":"bg-slate-500"}" title="${on?"Онлайн":"Офлайн"}"></span>${x.me?`<b class="text-sky-300">${x.n}</b>`:`<button type="button" class="hover:underline">${x.n}</button>`}${pr?' <span class="rounded bg-amber-400 text-slate-950 text-xs font-bold px-1">👑 PREM</span>':""}</td><td class="${c} text-right">${fmt(x.p)}</td><td class="${c} text-right px-2 ${d>0?"text-rose-400":d<0?"text-emerald-400":""}">${x.me?"—":(d>0?"+":d<0?"-":"")+fmt(Math.abs(d))}</td></tr>`}).join("")}</tbody></table></div></div>`);
- $("modal").onclick=e=>{if(e.target===$("modal"))hide()}}
+/* ===================== ОНЛАЙН: Supabase ===================== */
+const SUPABASE_URL="https://rhtdnlhcuzxrmtsedlto.supabase.co",SUPABASE_ANON_KEY="sb_publishable_2jEfZEjOXDTfcocwrHnlOQ_Rd9q9WxQ";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+let me=null,nick="",started=false,players=[],inbox=[],chatRows=[],chatUnread=0,flying=[],shields={},saving=false,dirty=false,polling=false;
+let modalKind="",cardBack="hide()",mailFilter="all",rf="all",lt="power";
+const q=async p=>{const{data,error}=await p;if(error)throw error;return data};
+const fail=e=>{console.error(e);toast("Помилка з’єднання: "+(e.message||e))};
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const safe=id=>String(id).replace(/[^\w-]/g,""),num0=v=>Number(v)||0,rar=r=>Math.max(0,Math.min(6,num0(r)|0));
+const hm2=t=>new Date(t).toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"});
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return`${String(s/60|0).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`};
+const obj=v=>{if(typeof v!=="string")return v||{};try{return JSON.parse(v)||{}}catch(e){return{text:v}}};
+const isOnline=p=>p.id===me||Date.now()-Date.parse(p.last_seen||0)<12e4;
+const player=id=>players.find(p=>p.id===id),nameOf=id=>id===me?nick:player(id)?.empire_name||"Невідомий гравець";
 
-/* ===== PvP та пошта ===== */
-function pvpInit(){for(const[k,v]of Object.entries({mail:[],raids:[],foe:{},glory:0,energy:C.pvp.energy,energyAt:Date.now(),myShield:0,incoming:null,freeBoxes:{},expCrates:0,depth:[{max:1,wins:0},{max:1,wins:0},{max:1,wins:0}],forgeSeen:[],messages:{},msgUnread:{},globalChat:[],chatUnread:0,chatAt:0,badges:{col:1,fleet:1,exp:1,sci:1,inv:1,forge:1,shop:1,rank:1}}))if(S[k]===undefined)S[k]=v}
-// стабільні «випадкові» властивості суперників
-const hash=(a,b)=>{const x=Math.sin(a*127.1+b*311.7+1)*43758.5453;return x-Math.floor(x)};
-const hourNow=()=>Math.floor(Date.now()/36e5),foe=i=>S.foe[i]||(S.foe[i]={});
-const online=i=>hash(i,Math.floor(Date.now()/6e5))<.4,foePrem=i=>hash(i,3)<.15;
-const foeDef=i=>Math.round(S.ai[i]*(.5+hash(i,7)*.4));
-const foeGlory=i=>Math.floor(hash(i,11)*(i+1)*6)+(S.foe[i]?.glory||0);
-const foeCredits=i=>{const f=S.foe[i]||{};return Math.max(0,Math.round((S.ai[i]*(1+hash(i,hourNow())*4)+1000)/10)-(f.lootHour===hourNow()?f.looted:0))};
-const randomFoe=()=>Math.random()*S.ai.length|0,between=([a,b])=>a+Math.random()*(b-a);
+function pvpInit(){for(const[k,v]of Object.entries({raids:[],glory:0,energy:C.pvp.energy,energyAt:Date.now(),myShield:0,applied:[],since:Date.now(),freeBoxes:{},expCrates:0,depth:[{max:1,wins:0},{max:1,wins:0},{max:1,wins:0}],forgeSeen:[],badges:{col:1,fleet:1,exp:1,sci:1,inv:1,forge:1,shop:1,rank:1}}))if(S[k]===undefined)S[k]=v}
+// усі формули гри читають S, тому стан іншого гравця підставляється на час розрахунку
+function withState(state,fn){const mine=S;S=state;try{pvpInit();return fn()}finally{S=mine}}
 const maxEnergy=()=>prem()?C.pvp.premEnergy:C.pvp.energy;
 function regen(){const step=C.pvp.energyHours*36e5,now=Date.now();if(S.energy>=maxEnergy()){S.energyAt=now;return}while(now-S.energyAt>=step&&S.energy<maxEnergy()){S.energy++;S.energyAt+=step;if(pvpOpen())mark("rank")}}
 const state=i=>{const host=i.rep>0?i:i.at&&by(i.at);if(host&&host.rep>0)return`Ремонт ${mmss(host.rep)}`;return S.raids.some(r=>r.ships.includes(i.u)||r.ships.includes(i.at))?"У рейді":"В експедиції"};
-const mmss=s=>{s=Math.max(0,Math.ceil(s));return`${String(s/60|0).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`};
-function mail(cat,title,html,extra={}){S.mail.unshift({id:S.id++,at:Date.now(),cat,title,html,read:0,...extra});S.mail.length=Math.min(S.mail.length,60)}
-function scanAlert(i){mail("battle",`${foeName(i)} просканувала вашу імперію`,`<p>Ворожий зонд побував у вашому секторі. Варто подбати про флот і кредити.</p>`,{kind:"warn",foe:i})}
-let mailFilter="all",modalKind="",cardBack="ladder()";
-const esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const hm2=t=>new Date(t).toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"});
+
+/* ---------- авторизація ---------- */
+const field=(id,type,label)=>`<label class="block text-sm text-slate-400">${label}<input id="${id}" type="${type}" class="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2 text-slate-100"></label>`;
+let authMode="login",authUser=null,entering=false;
+function authBox(body){const el=$("auth");el.style.display="grid";el.innerHTML=`<div class="panel w-full max-w-sm space-y-3"><h1 class="text-2xl font-bold text-center text-cyan-300">Enthusiasm Space</h1>${body}<p id="autherr" role="alert" class="text-sm text-rose-400 text-center"></p></div>`}
+const authError=t=>{const el=$("autherr");if(el)el.textContent=t};
+function showAuth(mode){authMode=mode||authMode;const reg=authMode==="register";
+ authBox(`<div class="grid grid-cols-2 gap-2">${btn("Вхід","showAuth('login')",0,reg?"":"on")}${btn("Реєстрація","showAuth('register')",0,reg?"on":"")}</div>${field("au_mail","email","Email")}${field("au_pass","password","Пароль")}${reg?field("au_nick","text","Нікнейм гравця (3–24 символи)"):""}${btn(reg?"Зареєструватися":"Увійти","submitAuth()",0,"w-full !py-2 !border-cyan-400 font-bold")}${btn("Увійти через Google","googleAuth()",0,"w-full !py-2")}`)}
+// якщо RLS не дає читати profiles без входу, перевірка повториться після входу в createProfile
+async function nickFree(name){const{data,error}=await sb.from("profiles").select("id").ilike("empire_name",name.replace(/[\\%_]/g,"\\$&")).limit(1);return !!error||!data.length}
+const badNick=n=>n.length<3||n.length>24?"Нікнейм має містити від 3 до 24 символів.":"";
+async function submitAuth(){const email=$("au_mail").value.trim(),password=$("au_pass").value;authError("");
+ try{if(authMode==="login"){const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)return authError(error.message);if(data.user)await enter(data.user);return}
+  const name=$("au_nick").value.trim();if(badNick(name))return authError(badNick(name));if(!await nickFree(name))return authError("Цей нікнейм уже зайнятий.");
+  const{data,error}=await sb.auth.signUp({email,password,options:{data:{empire_name:name}}});if(error)return authError(error.message);
+  if(data.user&&data.session)await enter(data.user);else authError("Перевірте пошту: підтвердіть адресу за посиланням, а потім увійдіть.")}
+ catch(e){authError(e.message)}}
+async function googleAuth(){const{error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)authError(error.message)}
+async function enter(user){if(started||entering)return;entering=true;authUser=user;
+ try{let row=await q(sb.from("profiles").select("*").eq("id",user.id).maybeSingle());
+  if(!row){const want=user.user_metadata?.empire_name;if(!want)return askNick();row=await createProfile(want)}
+  if(row)await startGame(row)}catch(e){if(!$("autherr"))showAuth();authError(e.message)}finally{entering=false}}
+function askNick(){authBox(`<p class="text-center">Оберіть ваш унікальний Нікнейм</p>${field("au_nick","text","Нікнейм гравця")}${btn("Почати гру","saveNick()",0,"w-full !py-2 !border-cyan-400 font-bold")}`)}
+async function saveNick(){const name=$("au_nick").value.trim();if(badNick(name))return authError(badNick(name));try{const row=await createProfile(name);if(row)await startGame(row)}catch(e){authError(e.message)}}
+async function createProfile(name){if(!await nickFree(name)){askNick();authError("Цей нікнейм уже зайнятий.");return null}const mine=S;fresh();const state_=S;S=mine;
+ const{data,error}=await sb.from("profiles").insert({id:authUser.id,email:authUser.email,empire_name:name,game_state:state_,power:0,pvp_glory:0,is_premium:false,last_seen:new Date().toISOString()}).select().single();
+ if(error){if(error.code!=="23505")throw error;askNick();authError("Цей нікнейм уже зайнятий.");return null}return data}
+async function logout(){try{await cloudSave()}finally{await sb.auth.signOut();location.reload()}}
+
+/* ---------- запуск і хмарне збереження ---------- */
+async function startGame(row){me=row.id;nick=row.empire_name;
+ if(row.game_state&&row.game_state.items)S=row.game_state;else fresh();pvpInit();
+ started=true;$("auth").style.display="none";
+ const awayFor=Math.max(0,Math.floor((Date.now()-(S.time||Date.now()))/1000));
+ render();if(awayFor>60)comeBack(awayFor);else advance(awayFor);
+ gameLoop();await loadSocial();subscribe();await poll();await cloudSave();
+ setInterval(poll,1e4);setInterval(()=>{if(!document.hidden)cloudSave()},2e4);setInterval(loadPlayers,6e4)}
+function save(){if(!started)return;S.time=hiddenAt||Date.now();dirty=true}
+let soon=0;
+function saveSoon(){if(!soon)soon=setTimeout(()=>{soon=0;cloudSave()},1500)}
+async function cloudSave(){if(!started||saving){dirty=true;return}saving=true;
+ try{const{rows,changed}=await applyImpacts();dirty=false;const extra=document.hidden?{}:{last_seen:new Date().toISOString()};
+  await q(sb.from("profiles").update({game_state:S,power:power(),pvp_glory:S.glory,is_premium:prem(),premium_until:S.premUntil?new Date(S.premUntil).toISOString():null,shield_until:S.myShield?new Date(S.myShield).toISOString():null,...extra}).eq("id",me));
+  if(rows.length)await q(sb.from("player_mail").update({is_read:true}).in("id",rows.map(m=>m.id)));if(changed)render()}
+ catch(e){dirty=true;fail(e)}finally{saving=false}}
+async function loadPlayers(){try{players=await q(sb.from("profiles").select("id,empire_name,power,pvp_glory,last_seen,shield_until,is_premium"));top_()}catch(e){fail(e)}}
+async function loadSocial(){await loadPlayers();try{
+ inbox=await q(sb.from("player_mail").select("*").or(`receiver_id.eq.${me},sender_id.eq.${me}`).order("created_at",{ascending:false}).limit(100));
+ chatRows=(await q(sb.from("global_chat").select("*").order("created_at",{ascending:false}).limit(50))).reverse()}catch(e){fail(e)}pvpTop()}
+function subscribe(){sb.channel("live")
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"global_chat"},p=>chatPush(p.new))
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"player_mail",filter:`receiver_id=eq.${me}`},p=>mailPush(p.new)).subscribe()}
+
+/* ---------- пошта ---------- */
+const bodyOf=m=>obj(m.body);
+function mailPush(m){if(inbox.some(x=>x.id===m.id))return;inbox.unshift(m);
+ if(m.receiver_id===me&&m.sender_id!==me){if(m.mail_type==="msg"){if(modalKind==="dm"+m.sender_id){markRead([m]);fillList(dialogHtml(m.sender_id))}else toast(`Нове повідомлення від ${m.sender_name}`)}
+  else if(m.mail_type==="raid_impact"||m.mail_type==="alarm")poll()}
+ pvpTop()}
+async function sendMail(to,type,title,body){const row=await q(sb.from("player_mail").insert({sender_id:me,sender_name:nick,receiver_id:to,mail_type:type,title,body:JSON.stringify(body)}).select().single());mailPush(row);return row}
+// лист самому собі (звіт експедиції)
+function mail(cat,title,html,extra={}){if(me)sendMail(me,cat,title,{html,kind:extra.kind}).catch(fail)}
 const KIND={win:["border-emerald-500","bg-emerald-500/10","🏆"],loss:["border-rose-500","bg-rose-500/10","💥"],scan:["border-cyan-500","bg-cyan-500/10","📡"],warn:["border-amber-500","bg-amber-500/10","⚠️"],msg:["border-indigo-500","bg-indigo-500/10","✉️"],info:["border-slate-500","bg-slate-500/10","🛰️"]};
-// для листів зі старих збережень тип визначається за заголовком
-const mailKind=m=>m.kind||(/Перемога|Успіх/.test(m.title)?"win":/Поразка|Катастрофа|Вхідна атака/.test(m.title)?"loss":/зонда/.test(m.title)?"scan":/просканувала/.test(m.title)?"warn":"info");
-const unreadCount=()=>S.mail.filter(m=>!m.read).length+Object.values(S.msgUnread).reduce((a,b)=>a+b,0);
-function mailShell(body,footer=""){show(`<div role="dialog" aria-modal="true" aria-label="Галактична пошта" class="panel max-w-3xl w-full h-[85vh] flex flex-col gap-2">${body}${footer}</div>`);
- $("modal").onclick=e=>{if(e.target===$("modal"))hide()}}
+function mailKind(m){const b=bodyOf(m);return m.mail_type==="battle"?(b.win?"win":"loss"):m.mail_type==="scan"?"scan":m.mail_type==="warn"?"warn":m.mail_type==="alarm"?"loss":KIND[b.kind]?b.kind:"info"}
+const catOf=m=>m.mail_type==="exp"?"exp":m.mail_type==="msg"?"msg":"battle";
+const letters=()=>inbox.filter(m=>m.receiver_id===me&&!["msg","raid_impact"].includes(m.mail_type));
+const talk=id=>inbox.filter(m=>m.mail_type==="msg"&&(m.sender_id===id&&m.receiver_id===me||m.sender_id===me&&m.receiver_id===id));
+const unreadCount=()=>inbox.filter(m=>m.receiver_id===me&&!m.is_read&&m.mail_type!=="raid_impact").length;
+function markRead(list){const ids=list.filter(m=>m.receiver_id===me&&!m.is_read).map(m=>{m.is_read=true;return m.id});if(ids.length)q(sb.from("player_mail").update({is_read:true}).in("id",ids)).catch(fail);pvpTop()}
+function mailShell(body,footer=""){show(`<div role="dialog" aria-modal="true" class="panel max-w-3xl w-full h-[85vh] flex flex-col gap-2">${body}${footer}</div>`);$("modal").onclick=e=>{if(e.target===$("modal"))hide()}}
 function openMail(f){mailFilter=f||mailFilter;
- const letters=S.mail.map(m=>({at:m.at,cat:m.cat,kind:mailKind(m),title:m.title,unread:!m.read,go:`openLetter(${m.id})`}));
- const talks=Object.entries(S.messages).filter(([,a])=>a.length).map(([i,a])=>{const last=a[a.length-1];return{at:last.at,cat:"msg",kind:"msg",title:`${foeName(+i)}: ${esc(last.text.slice(0,60))}`,unread:S.msgUnread[i]>0,go:`openDialog(${i})`}});
- const list=[...letters,...talks].filter(x=>mailFilter==="all"||x.cat===mailFilter).sort((a,b)=>b.at-a.at);
- mailShell(`<div class="flex justify-between items-center"><h2 class="text-xl font-bold text-slate-100">Галактична пошта</h2>${btn("✕","hide()")}</div><div class="flex flex-wrap gap-1">${[["all","Усі"],["battle","Бої та Розвідка"],["exp","Експедиції"],["msg","Повідомлення"]].map(([k,n])=>btn(n,`openMail('${k}')`,0,mailFilter===k?"on":"")).join("")}${btn("✉️ Написати гравцю","pickRecipient()",0,"ml-auto !border-indigo-500 text-indigo-300")}</div><div class="flex gap-1 justify-end">${btn("Позначити все прочитаним","readAll()",0,"sm")}${btn("Очистити пошту","clearMail()",!list.length&&!S.mail.length,"sm")}</div><div class="overflow-y-auto min-h-0 flex-1 space-y-1">${list.map(x=>{const[b,bg,ic]=KIND[x.kind];return`<button type="button" onclick="${x.go}" class="w-full flex items-center gap-3 text-left rounded-r-lg border-l-4 ${b} ${bg} p-2 hover:brightness-125"><span class="text-xl" aria-hidden="true">${ic}</span><span class="flex-1 min-w-0 ${x.unread?"font-bold text-slate-100":"text-slate-400"}">${x.title}<span class="block text-xs font-normal text-slate-500">${new Date(x.at).toLocaleString("uk-UA")}</span></span>${x.unread?'<span class="w-2 h-2 rounded-full bg-sky-400"></span>':""}</button>`}).join("")||'<p class="text-slate-400">Повідомлень немає.</p>'}</div>`)}
-const backBar=del=>`<div class="flex justify-between gap-2">${btn("← Назад до списку","openMail()")}<span class="flex gap-1">${btn("Видалити",del,0,"!border-rose-500/50 text-rose-300")}${btn("✕","hide()")}</span></div>`;
-function openLetter(id){const m=S.mail.find(x=>x.id===id);if(!m)return openMail();m.read=1;save();top_();const[b,bg,ic]=KIND[mailKind(m)];
- const body=m.battle?battleHtml(m.battle):m.scan?scanHtml(m.scan):m.html;
- mailShell(`${backBar(`deleteLetter(${id})`)}<div class="border-l-4 ${b} ${bg} rounded-r-lg p-2"><b class="text-slate-100">${ic} ${m.title}</b><span class="block text-xs text-slate-400">${new Date(m.at).toLocaleString("uk-UA")}</span></div><div class="overflow-y-auto min-h-0 flex-1 text-sm space-y-2">${body}</div>`)}
-function deleteLetter(id){S.mail=S.mail.filter(x=>x.id!==id);save();top_();openMail()}
-function readAll(){S.mail.forEach(m=>m.read=1);S.msgUnread={};save();top_();openMail()}
-function clearMail(){S.mail=[];S.messages={};S.msgUnread={};save();top_();openMail()}
-/* звіт зонда */
-function scanHtml(d){const why=attackBlock(d.foe),cell=(a,b)=>`<div class="rounded-lg border border-slate-700 bg-[#0b1120] p-3"><div class="text-xs text-slate-400">${a}</div><b class="text-lg">${b}</b></div>`;
- return`<h3 class="font-bold text-cyan-300">Ціль: ${foeName(d.foe)}</h3><div class="grid grid-cols-2 gap-2">${cell("Вільні кредити",fmt(d.cred))}${cell("Орієнтовна сила оборони","≈ "+fmt(d.def))}${cell("Оборонні споруди",d.towers)}${cell("Флот на базі",d.fleet)}</div><button type="button" onclick="attackFromMail(${d.foe})" ${why?"disabled":""} class="w-full rounded-lg py-3 font-bold border border-rose-400 bg-gradient-to-r from-rose-700 to-red-600 text-white shadow-lg shadow-rose-500/30 disabled:opacity-40 disabled:cursor-not-allowed">⚔️ Атакувати цю ціль (${C.pvp.flight/60} хв)</button>${why?`<p class="text-center text-amber-300">${why}</p>`:""}`}
-function attackFromMail(i){if(attackBlock(i))return;cardBack="openMail()";raidSetup(i)}
-/* бойовий рапорт: атака | оборона */
-function sideHtml(t,s,c){return`<section class="rounded-lg border ${c} bg-[#0b1120] p-3"><h3 class="font-bold text-slate-100">${t}: ${s.name}</h3><p class="mb-2">Сила: <b class="text-sky-400">${fmt(s.power)}</b></p>${s.ships.map(([n,r,cnt,lost,cap])=>`<div class="flex justify-between gap-2 border-b border-slate-800 py-0.5"><span style="color:${R[r][1]}">${n}${cap?' <span class="rounded bg-sky-900/60 px-1 text-[10px] text-sky-300">Капітальний</span>':""} ×${cnt}</span>${lost?`<span class="text-rose-400 whitespace-nowrap">втрачено: ${lost}</span>`:""}</div>`).join("")||'<p class="text-slate-500">Кораблів не було.</p>'}${s.buildings?`<div class="mt-3 rounded border border-amber-600/50 p-2"><b class="text-amber-300 text-xs">Планетарна оборона</b>${s.buildings.map(([n,r,cnt])=>`<p style="color:${R[r][1]}">${n} ×${cnt}</p>`).join("")||'<p class="text-slate-500">Оборонних споруд немає.</p>'}</div>`:""}</section>`}
-function battleHtml(d){return`<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${sideHtml("Атакуючий",d.att,"border-rose-500/50")}${sideHtml("Захисник",d.dfn,"border-sky-500/50")}</div><div class="rounded-lg border-2 ${d.meWin?"border-emerald-500 bg-emerald-900/30":"border-rose-500 bg-rose-900/30"} p-3 text-center"><h3 class="text-xl font-bold">${d.attWin?"ПЕРЕМОГА АТАКУЮЧОГО":"ОБОРОНА ВИСТОЯЛА"}</h3><p class="${d.meWin?"text-emerald-300":"text-rose-300"}">${d.meWin?"Перемога за вами":"Ви зазнали поразки"}</p></div>${row("Награбовані кредити",fmt(d.loot))}${row("Уламки (нано-деталі)","+"+d.nano)}${row("Очки Слави",d.meWin?"+"+d.glory:"противнику +"+d.glory)}${d.repair.length?`<p class="text-amber-300">На ремонті ${C.pvp.repair/60} хв: ${d.repair.join(", ")}</p>`:""}<p class="text-sky-300">Захисник під щитом ${d.hours} год</p>`}
-/* особисте листування */
-const bubble=(x,who="")=>`<div class="flex ${x.me?"justify-end":"justify-start"}"><div class="max-w-[80%] rounded-lg px-3 py-1.5 ${x.me?"bg-indigo-700/60":"bg-slate-800"}">${who}<p class="break-words">${esc(x.text)}</p><span class="block text-[10px] text-slate-400 text-right">${hm2(x.at)}</span></div></div>`;
+ const talks=[...new Set(inbox.filter(m=>m.mail_type==="msg").map(m=>m.sender_id===me?m.receiver_id:m.sender_id))].map(id=>{const t=talk(id),last=t[0];return{at:last.created_at,cat:"msg",kind:"msg",title:`${esc(nameOf(id))}: ${esc(String(bodyOf(last).text||"").slice(0,60))}`,unread:t.some(m=>m.receiver_id===me&&!m.is_read),go:`openDialog('${safe(id)}')`}});
+ const list=[...letters().map(m=>({at:m.created_at,cat:catOf(m),kind:mailKind(m),title:esc(m.title),unread:!m.is_read,go:`openLetter('${safe(m.id)}')`})),...talks].filter(x=>mailFilter==="all"||x.cat===mailFilter).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+ mailShell(`<div class="flex justify-between items-center"><h2 class="text-xl font-bold text-slate-100">Галактична пошта</h2>${btn("✕","hide()")}</div><div class="flex flex-wrap gap-1">${[["all","Усі"],["battle","Бої та Розвідка"],["exp","Експедиції"],["msg","Повідомлення"]].map(([k,n])=>btn(n,`openMail('${k}')`,0,mailFilter===k?"on":"")).join("")}${btn("✉️ Написати гравцю","pickRecipient()",0,"ml-auto !border-indigo-500 text-indigo-300")}</div><div class="flex gap-1 justify-end">${btn("Позначити все прочитаним","readAll()",0,"sm")}${btn("Очистити пошту","clearMail()",!inbox.length,"sm")}</div><div class="overflow-y-auto min-h-0 flex-1 space-y-1">${list.map(x=>{const[b,bg,ic]=KIND[x.kind];return`<button type="button" onclick="${x.go}" class="w-full flex items-center gap-3 text-left rounded-r-lg border-l-4 ${b} ${bg} p-2"><span class="text-xl">${ic}</span><span class="flex-1 min-w-0 ${x.unread?"font-bold text-slate-100":"text-slate-400"}">${x.title}<span class="block text-xs font-normal text-slate-500">${new Date(x.at).toLocaleString("uk-UA")}</span></span></button>`}).join("")||'<p class="text-slate-400">Повідомлень немає.</p>'}</div>`)}
+const backBar=del=>`<div class="flex justify-between gap-2">${btn("← Назад до списку","openMail()")}<span class="flex gap-1">${del?btn("Видалити",del,0,"text-rose-300"):""}${btn("✕","hide()")}</span></div>`;
+function openLetter(id){const m=inbox.find(x=>String(x.id)===id);if(!m)return openMail();markRead([m]);const b=bodyOf(m),[c,bg,ic]=KIND[mailKind(m)],mine=m.sender_id===me;
+ // HTML показується лише з власних листів; чужі дані малюються з екрануванням
+ const body=b.battle?battleHtml(b.battle,b.win):b.scan?scanHtml(b.scan):mine&&b.html?b.html:`<p>${esc(b.text)}</p>`;
+ mailShell(`${backBar(`deleteMail('${safe(id)}')`)}<div class="border-l-4 ${c} ${bg} rounded-r-lg p-2"><b class="text-slate-100">${ic} ${esc(m.title)}</b></div><div class="overflow-y-auto min-h-0 flex-1 text-sm space-y-2">${body}</div>`)}
+async function removeRows(rows){const ids=rows.map(m=>m.id);if(!ids.length)return;try{await q(sb.from("player_mail").delete().in("id",ids));inbox=inbox.filter(m=>!ids.includes(m.id))}catch(e){fail(e)}pvpTop()}
+async function deleteMail(id){await removeRows(inbox.filter(m=>String(m.id)===id));openMail()}
+function readAll(){markRead(inbox.filter(m=>m.mail_type!=="raid_impact"));openMail()}
+async function clearMail(){await removeRows(inbox.filter(m=>m.receiver_id===me&&m.mail_type!=="raid_impact"));openMail()}
+const rowsHtml=(rows,empty)=>(rows||[]).map(x=>`<div class="flex justify-between gap-2" style="color:${R[rar(x[1])][1]}"><span>${esc(x[0])} ×${num0(x[2])}</span>${num0(x[3])?`<span class="text-rose-400">втрачено: ${num0(x[3])}</span>`:""}</div>`).join("")||`<p class="text-slate-500">${empty}</p>`;
+function scanHtml(d){const p=player(d.id),why=p?attackBlock(p):"Гравця не знайдено",box=(a,b)=>`<div class="rounded-lg border border-slate-700 bg-[#0b1120] p-3"><div class="text-xs text-slate-400">${a}</div>${b}</div>`;
+ return`<h3 class="font-bold text-cyan-300">Ціль: ${esc(d.name)}</h3><div class="grid sm:grid-cols-2 gap-2">${box("Вільні кредити (з офлайн-доходом)",`<b class="text-lg">${fmt(num0(d.cred))}</b>`)}${box("Сила оборони",`<b class="text-lg">${fmt(num0(d.def))}</b>`)}${box("Оборонні споруди",rowsHtml(d.towers,"Немає"))}${box("Флот на базі",rowsHtml(d.ships,"Немає"))}</div><button type="button" onclick="attackFromMail('${safe(d.id)}')" ${why?"disabled":""} class="w-full rounded-lg py-3 font-bold border border-rose-400 bg-gradient-to-r from-rose-700 to-red-600 text-white disabled:opacity-40">⚔️ Атакувати цю ціль (${C.pvp.flight/60} хв)</button>${why?`<p class="text-center text-amber-300">${esc(why)}</p>`:""}`}
+function attackFromMail(id){const p=player(id);if(!p||attackBlock(p))return;cardBack="openMail()";raidSetup(id)}
+function battleHtml(d,win){const side=(t,s,c)=>`<section class="rounded-lg border ${c} bg-[#0b1120] p-3"><h3 class="font-bold">${t}: ${esc(s.name)}</h3><p class="mb-2">Сила: <b class="text-sky-400">${fmt(num0(s.power))}</b></p>${rowsHtml(s.ships,"Кораблів не було.")}${s.buildings?`<div class="mt-3 rounded border border-amber-600/50 p-2"><b class="text-amber-300 text-xs">Планетарна оборона</b>${rowsHtml(s.buildings,"Оборонних споруд немає.")}</div>`:""}</section>`;
+ return`<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${side("Атакуючий",d.att,"border-rose-500/50")}${side("Захисник",d.dfn,"border-sky-500/50")}</div><div class="rounded-lg border-2 ${win?"border-emerald-500 bg-emerald-900/30":"border-rose-500 bg-rose-900/30"} p-3 text-center"><h3 class="text-xl font-bold">${d.attWin?"ПЕРЕМОГА АТАКУЮЧОГО":"ОБОРОНА ВИСТОЯЛА"}</h3><p>${win?"Перемога за вами":"Ви зазнали поразки"}</p></div>${row("Награбовані кредити",fmt(num0(d.loot)))}${row("Уламки переможцю (нано)","+"+num0(d.nano))}${row("Очки Слави переможцю","+"+num0(d.glory))}${row("Капітальні кораблі на ремонті",num0(d.repair))}<p class="text-sky-300">Захисник під щитом ${num0(d.hours)} год</p>`}
+
+/* ---------- листування та загальний чат ---------- */
+const bubble=(mine,text,at,who="")=>`<div class="flex ${mine?"justify-end":"justify-start"}"><div class="max-w-[80%] rounded-lg px-3 py-1.5 ${mine?"bg-indigo-700/60":"bg-slate-800"}">${who}<p class="break-words">${esc(text)}</p><span class="block text-[10px] text-slate-400 text-right">${hm2(at)}</span></div></div>`;
 const composer=(id,send)=>`<div class="flex gap-2"><input id="${id}" maxlength="300" autocomplete="off" placeholder="Напишіть повідомлення…" onkeydown="if(event.key==='Enter'){${send}}" class="flex-1 min-w-0 rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2"><button type="button" class="btn !border-indigo-500" onclick="${send}">Надіслати</button></div>`;
 function fillList(html){const el=$("chatlist");if(el){el.innerHTML=html;el.scrollTop=el.scrollHeight}}
-const dialogHtml=i=>(S.messages[i]||[]).map(x=>bubble(x)).join("")||'<p class="text-slate-500 text-center">Почніть розмову першим.</p>';
-function openDialog(i){delete S.msgUnread[i];save();top_();
- mailShell(`${backBar(`deleteDialog(${i})`)}<button type="button" class="text-left font-bold text-indigo-300 hover:underline" onclick="playerCard(${i},'openDialog(${i})')">✉️ ${foeName(i)} <span class="text-xs ${online(i)?"text-emerald-400":"text-slate-500"}">● ${online(i)?"Онлайн":"Офлайн"}</span></button><div id="chatlist" class="overflow-y-auto min-h-0 flex-1 space-y-2 text-sm"></div>`,composer("msgin",`sendMsg(${i})`));
- modalKind="dm"+i;fillList(dialogHtml(i))}
-const REPLIES=["Прийнято, командире. Наша рада обміркує пропозицію.","Мир вигідніший за уламки. Поки що.","Цікаво. А що ви пропонуєте навзаєм?","Наші щити напоготові, але розмова нас влаштовує.","Зустрінемося біля Туманності — там і домовимося.","Передайте своєму флоту: ми стежимо."];
-function sendMsg(i){const el=$("msgin"),text=(el.value||"").trim();if(!text)return;el.value="";const a=S.messages[i]||(S.messages[i]=[]);a.push({me:1,text,at:Date.now()});a.splice(0,a.length-50);save();fillList(dialogHtml(i));setTimeout(()=>reply(i),2000+Math.random()*4000)}
-function reply(i){const a=S.messages[i];if(!a)return;a.push({text:rnd(REPLIES),at:Date.now()});if(modalKind==="dm"+i)fillList(dialogHtml(i));else{S.msgUnread[i]=(S.msgUnread[i]||0)+1;toast(`Нове повідомлення від ${foeName(i)}`)}save();top_()}
-function deleteDialog(i){delete S.messages[i];delete S.msgUnread[i];save();top_();openMail()}
-function pickRecipient(){const ids=S.ai.map((p,i)=>i).sort((a,b)=>online(b)-online(a)||S.ai[b]-S.ai[a]);
- mailShell(`<div class="flex justify-between">${btn("← Назад до списку","openMail()")}${btn("✕","hide()")}</div><h3 class="font-bold">Кому написати?</h3><div class="overflow-y-auto min-h-0 flex-1 grid sm:grid-cols-2 gap-1 content-start">${ids.map(i=>btn(`<span class="${online(i)?"text-emerald-400":"text-slate-500"}">●</span> ${foeName(i)}`,`openDialog(${i})`,0,"text-left")).join("")}</div>`)}
-/* загальний галактичний чат */
-const LINES=["Хтось бачив Скриню Предтеч в Аномалії на IV глибині?","Шукаю союзників проти тих, хто нападає вночі.","Туманність сьогодні щедра на уламки!","Втратив флагман у засідці. Ставте телепортацію.","Мій Дредноут нарешті отримав повний моно-сет.","Хто ще не може пробитися в топ-10?","Кузня знову з’їла мої крейсери…","Щит спав — сидимо тихо.","Обмінюю досвід: легкі кораблі в Туманності справді допомагають.","Слава тим, хто відправив флот до нападу!"];
-function chatPush(i,text,at=Date.now()){S.globalChat.push({i,text,at,prem:i<0?prem():foePrem(i)});S.globalChat.splice(0,S.globalChat.length-50);
- if(modalKind==="chat")fillList(chatHtml());else if(i>=0)S.chatUnread=Math.min(50,S.chatUnread+1)}
-const aiSpeaker=()=>{const on=S.ai.map((p,i)=>i).filter(online);return on.length?rnd(on):randomFoe()};
-function chatTick(){const now=Date.now();if(!S.globalChat.length){for(let k=5;k>0;k--)chatPush(aiSpeaker(),rnd(LINES),now-k*9e4);S.chatUnread=0}
- if(!S.chatAt)S.chatAt=now+3e4;if(now<S.chatAt)return;S.chatAt=now+6e4+Math.random()*6e4;chatPush(aiSpeaker(),rnd(LINES))}
-const chatHtml=()=>S.globalChat.map(x=>bubble({me:x.i<0,text:x.text,at:x.at},`<p class="text-xs font-bold">${x.prem?'<span class="rounded bg-amber-400 text-slate-950 px-1 mr-1">👑 PREM</span>':""}${x.i<0?'<span class="text-sky-300">Ваша імперія</span>':`<button type="button" class="text-indigo-300 hover:underline" onclick="playerCard(${x.i},'openChat()')">${x.customName ? esc(x.customName) : foeName(x.i)}</button>`}</p>`)).join("");
-function openChat(){chatTick();S.chatUnread=0;mailShell(`<div class="flex justify-between items-center"><h2 class="text-xl font-bold text-slate-100">Загальний галактичний чат</h2>${btn("✕","hide()")}</div><div id="chatlist" class="overflow-y-auto min-h-0 flex-1 space-y-2 text-sm"></div>`,composer("chatin","sendChat()"));modalKind="chat";fillList(chatHtml());pvpTop();save()}
-function sendChat(){const el=$("chatin"),text=(el.value||"").trim();if(!text)return;el.value="";chatPush(-1,text);save()}
-function scan(i){if(S.credits<C.pvp.scanCost)return;S.credits-=C.pvp.scanCost;foe(i).scanned=Date.now();
- mail("battle",`Звіт зонда: ${foeName(i)}`,"",{kind:"scan",scan:{foe:i,cred:foeCredits(i),def:Math.round(foeDef(i)*(.95+Math.random()*.1)/10)*10,towers:`${1+(hash(i,5)*5|0)} шт., рівень ${1+(hash(i,9)*6|0)}`,fleet:hash(i,hourNow()+2)<.6?"увесь на базі":"частина в рейдах"}});done();playerCard(i);toast("Зонд повернувся: звіт у Пошті")}
+const dialogHtml=id=>[...talk(id)].reverse().map(m=>bubble(m.sender_id===me,bodyOf(m).text,m.created_at)).join("")||'<p class="text-slate-500 text-center">Почніть розмову першим.</p>';
+function openDialog(id){markRead(talk(id));mailShell(`${backBar()}<button type="button" class="text-left font-bold text-indigo-300" onclick="playerCard('${safe(id)}',&quot;openDialog('${safe(id)}')&quot;)">✉️ ${esc(nameOf(id))}</button><div id="chatlist" class="overflow-y-auto min-h-0 flex-1 space-y-2 text-sm"></div>`,composer("msgin",`sendMsg('${safe(id)}')`));modalKind="dm"+id;fillList(dialogHtml(id))}
+async function sendMsg(id){const el=$("msgin"),text=(el.value||"").trim();if(!text)return;el.value="";try{await sendMail(id,"msg","Особисте повідомлення",{text});fillList(dialogHtml(id))}catch(e){el.value=text;fail(e)}}
+function pickRecipient(){const list=players.filter(p=>p.id!==me).sort((a,b)=>isOnline(b)-isOnline(a));
+ mailShell(`${backBar()}<h3 class="font-bold">Кому написати?</h3><div class="overflow-y-auto min-h-0 flex-1 grid sm:grid-cols-2 gap-1 content-start">${list.map(p=>btn(`<span class="${isOnline(p)?"text-emerald-400":"text-slate-500"}">●</span> ${esc(p.empire_name)}`,`openDialog('${safe(p.id)}')`,0,"text-left")).join("")||"<p>Інших гравців поки немає.</p>"}</div>`)}
+function chatPush(m){if(chatRows.some(x=>x.id===m.id))return;chatRows.push(m);chatRows.splice(0,chatRows.length-50);if(modalKind==="chat")fillList(chatHtml());else if(m.user_id!==me){chatUnread++;pvpTop()}}
+const chatHtml=()=>chatRows.map(m=>{const mine=m.user_id===me;return bubble(mine,m.message,m.created_at,`<p class="text-xs font-bold">${m.is_premium?'<span class="rounded bg-amber-400 text-slate-950 px-1 mr-1">👑 PREM</span>':""}${mine?`<span class="text-sky-300">${esc(m.empire_name)}</span>`:`<button type="button" class="text-indigo-300 hover:underline" onclick="playerCard('${safe(m.user_id)}','openChat()')">${esc(m.empire_name)}</button>`}</p>`)}).join("");
+function openChat(){chatUnread=0;mailShell(`<div class="flex justify-between items-center"><h2 class="text-xl font-bold">Загальний галактичний чат</h2>${btn("✕","hide()")}</div><div id="chatlist" class="overflow-y-auto min-h-0 flex-1 space-y-2 text-sm"></div>`,composer("chatin","sendChat()"));modalKind="chat";fillList(chatHtml());pvpTop()}
+async function sendChat(){const el=$("chatin"),message=(el.value||"").trim();if(!message)return;el.value="";try{chatPush(await q(sb.from("global_chat").insert({user_id:me,empire_name:nick,message,is_premium:prem()}).select().single()))}catch(e){el.value=message;fail(e)}}
+
+/* ---------- рейтинг і досьє ---------- */
+const rank=()=>1+players.filter(p=>p.id!==me&&p.power>power()).length;
+async function ladder(filter,table){rf=filter||rf;lt=table||lt;delete S.badges.rank;await loadPlayers();const glory=lt==="glory",key=glory?"pvp_glory":"power",mineVal=glory?S.glory:power();
+ const all=players.map(p=>({...p,v:p.id===me?mineVal:num0(p[key])})).sort((a,b)=>b.v-a.v||(b.id===me)-(a.id===me)).map((p,k)=>({...p,pos:k+1}));
+ const at=all.findIndex(p=>p.id===me),next=all[at-1],list=rf==="top"?all.slice(0,10):rf==="near"?all.slice(Math.max(0,at-5),at+6):all;
+ show(`<div role="dialog" aria-modal="true" class="panel max-w-2xl w-full max-h-[85vh] flex flex-col gap-2"><div class="flex justify-between"><h2 class="text-xl font-bold">Галактичний рейтинг</h2>${btn("✕","hide()")}</div><div class="flex flex-wrap gap-1">${btn("Загальний рейтинг (Сила)","ladder(null,'power')",0,glory?"":"on")}${btn("Зала Слави (PvP)","ladder(null,'glory')",0,glory?"on":"")}</div>${pvpProgress()}<p class="text-sm rounded border border-sky-700 p-2">${next?`Ваша позиція: <b>${at+1}</b>. Щоб обігнати «${esc(next.empire_name)}», не вистачає <b class="text-sky-400">${fmt(next.v-mineVal+1)}</b>.`:"Ви на 1-му місці!"}</p><div class="flex gap-1">${[["all",`Усі (${all.length})`],["top","Топ-10"],["near","Сусіди (±5)"]].map(([k,n])=>btn(n,`ladder('${k}')`,0,rf===k?"on":"")).join("")}</div><div class="overflow-y-auto min-h-0 space-y-1">${list.map(p=>`<button type="button" ${p.id===me?"disabled":`onclick="playerCard('${safe(p.id)}','ladder()')"`} class="w-full flex items-center gap-2 rounded border px-2 py-1 text-left text-sm ${p.id===me?"border-sky-500 bg-sky-950/50":"border-slate-700 bg-[#0b1120]"}"><b class="w-7">${p.pos}</b><span class="w-2 h-2 rounded-full ${isOnline(p)?"bg-emerald-400":"bg-slate-500"}"></span><span class="flex-1">${esc(p.empire_name)}${p.is_premium?' <span class="text-amber-300 text-xs">👑 PREM</span>':""}</span><b>${fmt(p.v)}</b><span class="w-20 text-right text-xs ${p.v>mineVal?"text-rose-400":"text-emerald-400"}">${p.id===me?"—":(p.v>mineVal?"+":"-")+fmt(Math.abs(p.v-mineVal))}</span></button>`).join("")}</div></div>`);
+ $("modal").onclick=e=>{if(e.target===$("modal"))hide()}}
+async function shieldOf(p){const rows=await q(sb.from("pvp_raids").select("arrives_at").eq("defender_id",p.id).eq("status","resolved").order("arrives_at",{ascending:false}).limit(1));
+ const hours=p.is_premium?C.pvp.premShieldHours:C.pvp.shieldHours,last=rows[0]?Date.parse(rows[0].arrives_at)+hours*36e5:0;
+ return shields[p.id]=Math.max(Date.parse(p.shield_until||0)||0,last)}
 const pvpOpen=()=>power()>=C.pvp.minPower&&S.expSec>=C.pvp.minExpMin*60;
-function pvpProgress(){return pvpOpen()?"":`<div class="rounded-lg border border-amber-600 bg-[#0b1120] p-2 text-sm"><b class="text-amber-300">🔒 PvP-атаки ще заблоковані</b>${row("Сила Імперії",`${fmt(Math.min(power(),C.pvp.minPower))} / ${fmt(C.pvp.minPower)}`)}${row("Час в експедиціях",`${Math.min(C.pvp.minExpMin,Math.floor(S.expSec/60))} / ${C.pvp.minExpMin} хв`)}</div>`}
-function attackBlock(i){if(!pvpOpen())return"Виконайте умови доступу до PvP";const ratio=S.ai[i]/Math.max(1,power()),[lo,hi]=C.pvp.range;
- if(S.raids.some(r=>r.foe===i))return"Ваш флот уже летить до цієї цілі";if(ratio<lo||ratio>hi)return`Сила цілі поза межами ${lo*100}–${hi*100}% від вашої`;
- if(S.foe[i]?.shield>Date.now())return"Ціль під захисним щитом";if(S.energy<1)return"Немає Енергії рейдів";return""}
-function playerCard(i,back){if(back!==undefined)cardBack=back;regen();const why=attackBlock(i),on=online(i),pos=1+S.ai.filter((p,k)=>k!==i&&p>S.ai[i]).length+(power()>S.ai[i]?1:0);
- const shield=(S.foe[i]?.shield||0)-Date.now(),ratio=S.ai[i]/Math.max(1,power()),[lo,hi]=C.pvp.range,inRange=ratio>=lo&&ratio<=hi,league=[...C.leagues].reverse().find(l=>S.ai[i]>=l[0])[1];
+function pvpProgress(){return pvpOpen()?"":`<div class="rounded-lg border border-amber-600 p-2 text-sm"><b class="text-amber-300">🔒 PvP-атаки ще заблоковані</b>${row("Сила Імперії",`${fmt(Math.min(power(),C.pvp.minPower))} / ${fmt(C.pvp.minPower)}`)}${row("Час в експедиціях",`${Math.min(C.pvp.minExpMin,Math.floor(S.expSec/60))} / ${C.pvp.minExpMin} хв`)}</div>`}
+function attackBlock(p){if(!pvpOpen())return"Виконайте умови доступу до PvP";const ratio=num0(p.power)/Math.max(1,power()),[lo,hi]=C.pvp.range;
+ if(S.raids.some(r=>r.foe===p.id))return"Ваш флот уже летить до цієї цілі";if(ratio<lo||ratio>hi)return`Сила цілі поза межами ${lo*100}–${hi*100}% від вашої`;
+ if((shields[p.id]||Date.parse(p.shield_until||0))>Date.now())return"Ціль під захисним щитом";if(S.energy<1)return"Немає Енергії рейдів";return""}
+async function playerCard(id,back){if(back!==undefined)cardBack=back;let p;try{p=await q(sb.from("profiles").select("id,empire_name,power,pvp_glory,last_seen,shield_until,is_premium").eq("id",id).single());players=players.filter(x=>x.id!==id).concat(p);await shieldOf(p)}catch(e){return fail(e)}
+ regen();const why=attackBlock(p),on=isOnline(p),sh=shields[id]-Date.now(),league=[...C.leagues].reverse().find(l=>num0(p.power)>=l[0])[1];
  const cell=(a,b)=>`<div class="rounded-lg border border-slate-700 bg-[#0b1120] p-2"><div class="text-xs text-slate-400">${a}</div><b>${b}</b></div>`;
- show(`<div role="dialog" aria-modal="true" class="panel pop max-w-md w-full max-h-[90vh] overflow-y-auto space-y-3"><div class="flex gap-3 items-center"><div class="shrink-0 w-20 h-20 rounded-full p-[3px] bg-gradient-to-br from-amber-400 via-purple-500 to-cyan-400"><div class="w-full h-full rounded-full bg-[#0b1120] grid place-items-center text-center"><span><b class="block text-xl text-slate-100 leading-none">ІШ</b><span class="text-xs text-slate-400">№${i+1}</span></span></div></div><div class="flex-1 min-w-0"><h2 class="text-xl font-bold text-slate-100">${foeName(i)}</h2>${foePrem(i)?'<span class="rounded bg-amber-400 text-slate-950 text-xs font-bold px-1 mr-1">👑 PREM</span>':""}<span class="rounded border border-indigo-400 px-1 text-xs text-indigo-300">${league}</span><p class="text-sm ${on?"text-emerald-400":"text-slate-400"}">● ${on?"Онлайн":"Офлайн"}</p></div><button type="button" class="btn self-start" aria-label="Закрити" onclick="${cardBack||"hide()"}">✕</button></div>
- <div class="grid grid-cols-3 gap-2 text-center">${cell("Місце",pos)}${cell("Сила",fmt(S.ai[i]))}${cell("PvP-слава",fmt(foeGlory(i)))}</div>
- <div class="rounded-lg border border-slate-700 bg-[#0b1120] p-2 text-sm">${row("🛡️ Захисний щит",shield>0?`активний, ще ${hm(shield/1000)}`:"відсутній",shield>0?"text-sky-300":"text-slate-300")}${row(`🎯 Діапазон ${lo*100}–${hi*100}%`,`${inRange?"в межах":"поза межами"} (${Math.round(ratio*100)}%)`,inRange?"text-emerald-400":"text-rose-400")}</div>
- <div class="grid grid-cols-2 gap-2.5">${btn(`📡 Розвідка (${fmt(C.pvp.scanCost)} кр.)`,`scan(${i})`,S.credits<C.pvp.scanCost,"!py-2 !border-teal-400 !bg-teal-500/15 text-teal-200")}${btn("✉️ Написати лист",`openDialog(${i})`,0,"!py-2 !border-indigo-400 !bg-indigo-500/20 text-indigo-200")}</div>
- <button type="button" onclick="raidSetup(${i})" ${why?"disabled":""} class="w-full rounded-lg py-3 font-bold border ${why?"border-slate-700 bg-slate-800 text-slate-400 cursor-not-allowed":"border-rose-400 bg-gradient-to-r from-rose-700 to-red-600 text-white shadow-lg shadow-rose-500/40"}">⚔️ Почати рейд (${C.pvp.flight/60} хв)</button>
- ${pvpProgress()}<p class="text-xs text-slate-400">Енергія рейдів: ${S.energy}/${maxEnergy()}${why?` · ${why}`:""}</p></div>`)}
-/* вибір ударної ескадри */
+ show(`<div role="dialog" aria-modal="true" class="panel pop max-w-md w-full space-y-3"><div class="flex gap-3 items-center"><div class="w-20 h-20 rounded-full p-[3px] bg-gradient-to-br from-amber-400 via-purple-500 to-cyan-400"><div class="w-full h-full rounded-full bg-[#0b1120] grid place-items-center text-xl font-bold">${esc(p.empire_name.slice(0,2).toUpperCase())}</div></div><div class="flex-1"><h2 class="text-xl font-bold">${esc(p.empire_name)}</h2>${p.is_premium?'<span class="rounded bg-amber-400 text-slate-950 text-xs font-bold px-1 mr-1">👑 PREM</span>':""}<span class="rounded border border-indigo-400 px-1 text-xs text-indigo-300">${league}</span><p class="text-sm ${on?"text-emerald-400":"text-slate-400"}">● ${on?"Онлайн":"Офлайн"}</p></div><button type="button" class="btn self-start" onclick="${esc(cardBack)}">✕</button></div>
+ <div class="grid grid-cols-3 gap-2 text-center">${cell("Місце",1+players.filter(x=>x.id!==id&&x.power>p.power).length)}${cell("Сила",fmt(num0(p.power)))}${cell("PvP-слава",fmt(num0(p.pvp_glory)))}</div><div class="rounded-lg border border-slate-700 p-2 text-sm">${row("🛡️ Захисний щит",sh>0?`активний, ще ${hm(sh/1000)}`:"відсутній")}${row("🎯 Ваша досяжність 70–150%",`${Math.round(num0(p.power)/Math.max(1,power())*100)}%`)}</div>
+ <div class="grid grid-cols-2 gap-2.5">${btn(`📡 Розвідка (${C.pvp.scanCost} кр.)`,`scan('${safe(id)}')`,S.credits<C.pvp.scanCost,"!py-2 !border-teal-400 text-teal-200")}${btn("✉️ Написати лист",`openDialog('${safe(id)}')`,0,"!py-2 !border-indigo-400 text-indigo-200")}</div>
+ <button type="button" onclick="raidSetup('${safe(id)}')" ${why?"disabled":""} class="w-full rounded-lg py-3 font-bold border border-rose-400 bg-gradient-to-r from-rose-700 to-red-600 text-white disabled:opacity-40">⚔️ Почати рейд (${C.pvp.flight/60} хв)</button>${pvpProgress()}<p class="text-xs text-slate-400">Енергія рейдів: ${S.energy}/${maxEnergy()}${why?` · ${esc(why)}`:""}</p></div>`)}
+
+/* ---------- сторони бою (рахуються з поточного S) ---------- */
+const sideRows=list=>Object.values(list.reduce((g,s)=>{const x=g[s.n]||(g[s.n]=[s.n,s.r,0,0]);x[2]++;if(s.dead)x[3]++;return g},{})).sort((a,b)=>b[1]-a[1]);
+const snap=s=>({u:s.u,n:def(s).n,r:s.r,p:Math.round(shipPow(s)),c:flag(s)?1:0});
+function baseForces(arrival,savedAt){const after=(arrival-savedAt)/1000,locked=u=>S.raids.some(r=>r.ships.includes(u))||S.exps.some(e=>e.ships.includes(u)&&e.left>after);
+ const ships=of("s").filter(s=>!(s.rep>0)&&!locked(s.u)).map(snap),towers=active().filter(b=>def(b).c==="D").map(b=>({n:def(b).n,r:b.r,p:Math.round(buildPow(b))}));
+ return{ships,towers,power:ships.concat(towers).reduce((a,x)=>a+x.p,0)}}
+const pendingIncome=sec=>sec>60?(totalIncome()+subsidy())*Math.min(sec,S.offlineReserve)*C.offlineRate:0;
+function intel(row_,at){const raw=obj(row_.game_state),seen=Date.parse(row_.last_seen||0)||at;if(!Array.isArray(raw.items))return{ships:[],towers:[],power:0,credits:0,prem:false};const st=structuredClone(raw);
+ return withState(st,()=>{const f=baseForces(at,S.time||seen);return{...f,credits:S.credits+pendingIncome((at-seen)/1000),prem:prem()}})}
+
+/* ---------- розвідка та рейди ---------- */
+async function scan(id){if(S.credits<C.pvp.scanCost)return;
+ try{const p=await q(sb.from("profiles").select("*").eq("id",id).single()),d=intel(p,Date.now());S.credits-=C.pvp.scanCost;
+  await sendMail(me,"scan",`Звіт зонда: ${p.empire_name}`,{scan:{id,name:p.empire_name,cred:Math.floor(d.credits),def:d.power,towers:sideRows(d.towers),ships:sideRows(d.ships)}});
+  await sendMail(id,"warn",`${nick} просканував вашу імперію`,{text:"Ворожий зонд побував у вашому секторі. Подбайте про флот і кредити."});done();toast("Звіт зонда вже у Пошті");playerCard(id)}catch(e){fail(e)}}
 let rsq=[];
-const rsqPow=()=>rsq.reduce((a,u)=>a+shipPow(by(u)),0);
-const freeShips=()=>of("s").filter(s=>!busy(s));
-// PvP-рейд не має ліміту сили: можна відправити весь вільний флот
-function raidSetup(i,keep){if(!keep)rsq=[];const top=keep?$("raidlist")?.scrollTop||0:0,all=freeShips(),caps=all.filter(flag).sort((a,b)=>shipPow(b)-shipPow(a)),why=attackBlock(i);
- const capCards=caps.map(s=>{const on=rsq.includes(s.u),adm=leaderOf(s.u);return`<button type="button" role="checkbox" aria-checked="${on}" onclick="raidToggle(${i},${s.u})" class="flex items-center gap-2 text-left rounded-lg border p-2 ${on?"border-rose-400 bg-rose-500/15":"border-slate-700 bg-[#0b1120] hover:border-slate-500"}"><span class="w-5 h-5 shrink-0 rounded border grid place-items-center text-xs ${on?"border-rose-300 bg-rose-500 text-white":"border-slate-500"}">${on?"✓":""}</span><span class="flex-1 min-w-0"><b class="block leading-tight" style="color:${R[s.r][1]}">${def(s).n}</b><span class="block text-xs text-slate-400">${adm?`Адмірал ${def(adm).n}`:"Без адмірала"}</span></span><b class="text-sky-400 whitespace-nowrap">${fmt(shipPow(s))}</b></button>`}).join("");
- const massCards=group(all.filter(mass)).sort((a,b)=>b[0].r-a[0].r||a[0].t-b[0].t).map(a=>{const u=a[0].u,q=a.filter(x=>rsq.includes(x.u)).length;return`<div class="rounded-lg border border-slate-700 border-l-4 bg-[#0b1120] p-2" style="border-left-color:${R[a[0].r][1]}"><div class="flex justify-between gap-2 text-sm"><b class="text-slate-100 leading-tight">${def(a[0]).n}</b><span class="text-sky-400 whitespace-nowrap">${fmt(shipPow(a[0]))} сили</span></div><div class="flex items-center gap-1 mt-1"><span class="flex-1 text-sm ${q?"text-rose-300 font-bold":"text-slate-400"}">${q} / ${a.length}</span>${btn("−1",`raidAdd(${i},${u},-1)`,!q,"sm")}${btn("+1",`raidAdd(${i},${u},1)`,q>=a.length,"sm")}${btn("Макс",`raidAdd(${i},${u},1e9)`,q>=a.length,"sm")}</div></div>`}).join("");
- const head=t=>`<h3 class="font-bold text-sm text-slate-300 mb-1">${t}</h3>`;
- show(`<div role="dialog" aria-modal="true" class="panel max-w-3xl w-full max-h-[90vh] flex flex-col gap-3"><div class="flex justify-between items-center gap-2"><b class="text-lg text-slate-100">Ударна ескадра проти ${foeName(i)}</b>${btn("✕",`playerCard(${i})`)}</div>
- <div class="flex flex-wrap items-center gap-3 rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2"><div class="flex-1 min-w-[180px]"><div class="text-xs text-slate-400">Бойова сила ескадри</div><b class="text-3xl text-rose-300">${fmt(rsqPow())}</b><span class="ml-2 text-sm text-slate-400">кораблів: ${rsq.length}</span></div>${btn("⚔️ Вибрати весь флот",`raidAll(${i})`,!all.length,"!py-2 !border-amber-400 !bg-gradient-to-r from-rose-700/60 to-amber-600/50 text-amber-100 font-bold")}${btn("Скинути",`raidSetup(${i})`,!rsq.length,"!py-2")}</div>
- <div id="raidlist" class="overflow-y-auto min-h-0 space-y-3">${caps.length?`<section>${head("Капітальні флагмани")}<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${capCards}</div></section>`:""}${massCards?`<section>${head("Масовий флот")}<div class="grid grid-cols-1 md:grid-cols-2 gap-2">${massCards}</div></section>`:""}${all.length?"":'<p class="text-slate-400">Вільних кораблів немає.</p>'}</div>
- <p class="text-xs text-slate-400">Кораблі в рейді не захищають вашу базу, доки не повернуться.${why?` <span class="text-amber-300">${why}</span>`:""}</p>
- <button type="button" onclick="launchRaid(${i})" ${!rsq.length||why?"disabled":""} class="w-full rounded-lg py-3 text-lg font-bold border border-rose-400 bg-gradient-to-r from-rose-800 via-red-600 to-rose-800 text-white shadow-lg shadow-rose-500/40 disabled:opacity-40 disabled:cursor-not-allowed">⚔️ Вирушити в атаку (${C.pvp.flight/60} хв)</button></div>`);
- $("raidlist").scrollTop=top}
-function raidAll(i){rsq=freeShips().map(s=>s.u);raidSetup(i,true)}
-function raidToggle(i,u){rsq=rsq.includes(u)?rsq.filter(x=>x!==u):[...rsq,u];raidSetup(i,true)}
-function raidAdd(i,u,n){const a=stack(u).filter(x=>!busy(x)).map(x=>x.u);if(n<0){const last=a.filter(x=>rsq.includes(x)).pop();rsq=rsq.filter(x=>x!==last)}else rsq.push(...a.filter(x=>!rsq.includes(x)).slice(0,n));raidSetup(i,true)}
-function launchRaid(i){regen();const ships=rsq.filter(u=>by(u)&&!busy(by(u)));if(!ships.length||attackBlock(i))return;S.energy--;S.raids.push({id:S.id++,foe:i,ships,left:C.pvp.flight,total:C.pvp.flight,back:false});rsq=[];hide();done()}
-function recall(id){const r=S.raids.find(x=>x.id===id);if(!r||r.back)return;r.back=true;r.left=r.total-r.left;done()}
-/* вхідна атака та бій */
-function testAttack(){if(S.incoming)return;const me=Math.max(1,power()),near=S.ai.map((p,i)=>i).sort((a,b)=>Math.abs(S.ai[a]/me-1)-Math.abs(S.ai[b]/me-1)),i=rnd(near.slice(0,5));
- S.incoming={foe:i,power:Math.max(10,Math.round(S.ai[i]*(.6+Math.random()*.4))),left:C.pvp.flight};scanAlert(i);mail("battle",`🚨 Вхідна атака: ${foeName(i)}`,`<p>Ворожий флот прибуде через ${C.pvp.flight/60} хв. Відправте кораблі в експедицію та витратьте кредити.</p>`,{kind:"loss",foe:i});hide();done()}
-// правдоподібний склад флоту суперника під задану силу: [назва, рідкість, кількість, втрачено, капітальний]
-function fakeFleet(pw,lossPower){const out={};let sum=0,gone=0;const pool=C.s.filter(s=>s.r<4&&s.w<=Math.max(20,pw/3));
- for(let k=0;k<500&&sum<pw&&pool.length;k++){const s=rnd(pool),x=out[s.n]||(out[s.n]=[s.n,s.r,0,0,0]);x[2]++;sum+=s.w;if(gone<lossPower){x[3]++;gone+=s.w}}return Object.values(out).sort((a,b)=>b[1]-a[1])}
-const fakeTowers=pw=>{const d=C.b.filter(b=>b.c==="D"&&b.w<=Math.max(30,pw)),x=d.length?rnd(d):null;return x?[[x.n,x.r,Math.max(1,Math.round(pw/x.w))]]:[]};
-const myRows=(ships,dead)=>group(ships).map(a=>[def(a[0]).n,a[0].r,a.length,a.filter(s=>dead.includes(s.u)).length,flag(a[0])?1:0]).sort((a,b)=>b[1]-a[1]);
-function battle(i,ids,attacking){const ships=ids.map(by).filter(Boolean),f=foe(i),P=C.pvp;
- const towers=attacking?[]:active().filter(b=>def(b).c==="D"),mine=ships.reduce((a,s)=>a+shipPow(s),0)+towers.reduce((a,b)=>a+buildPow(b),0);
- const theirs=attacking?foeDef(i):S.incoming.power,win=mine>0&&mine*(.9+Math.random()*.2)>theirs*(.9+Math.random()*.2);
- const pool=ships.filter(mass).sort(()=>Math.random()-.5),lost=pool.slice(0,Math.floor(pool.length*between(win?P.winLoss:P.loseLoss)+Math.random())),dead=lost.map(x=>x.u);
- const theirLoss=Math.round(theirs*between(win?P.loseLoss:P.winLoss)),glory=Math.round(10+20*Math.min(2,(win?theirs:mine)/Math.max(1,win?mine:theirs)));
- let nano=0,loot=0;const broken=win?[]:ships.filter(flag),me={name:"Ваша імперія",power:Math.round(mine),ships:myRows(ships,dead)};
- const them={name:foeName(i),power:Math.round(theirs),ships:fakeFleet(attacking?theirs*.8:theirs,theirLoss)};
- if(attacking)them.buildings=fakeTowers(theirs*.2);else{const g={};for(const b of towers){const d=def(b),x=g[d.n]||(g[d.n]=[d.n,b.r,0]);x[2]++}me.buildings=Object.values(g)}
- broken.forEach(s=>s.rep=P.repair);
- if(win){nano=Math.ceil(theirLoss/6*P.salvage);S.scrap+=nano;S.glory+=glory}else f.glory=(f.glory||0)+glory;
- if(attacking&&win){loot=Math.floor(foeCredits(i)*P.loot);S.credits+=loot;f.looted=(f.lootHour===hourNow()?f.looted:0)+loot;f.lootHour=hourNow()}
- if(!attacking&&!win){loot=Math.floor(S.credits*P.loot);S.credits-=loot}
- const hours=(attacking?foePrem(i):prem())?P.premShieldHours:P.shieldHours;if(attacking)f.shield=Date.now()+hours*36e5;else S.myShield=Date.now()+hours*36e5;
- const report_={att:attacking?me:them,dfn:attacking?them:me,meWin:win,attWin:attacking?win:!win,loot,nano,glory,repair:broken.map(s=>def(s).n),hours};
- S.items=S.items.filter(x=>!dead.includes(x.u));
- mail("battle",`${win?"Перемога":"Поразка"}: ${attacking?"рейд на":"напад від"} ${foeName(i)}`,"",{kind:win?"win":"loss",foe:i,battle:report_});
- toast(`${win?"Перемога":"Поразка"} в бою. Рапорт у Пошті.`)}
+const rsqPow=()=>rsq.reduce((a,u)=>a+shipPow(by(u)),0),freeShips=()=>of("s").filter(s=>!busy(s));
+function raidSetup(id,keep){const p=player(id);if(!p)return;if(!keep)rsq=[];const top=keep?$("raidlist")?.scrollTop||0:0,all=freeShips(),why=attackBlock(p),sid=safe(id);
+ const caps=all.filter(flag).sort((a,b)=>shipPow(b)-shipPow(a)).map(s=>{const on=rsq.includes(s.u),adm=leaderOf(s.u);return`<button type="button" role="checkbox" aria-checked="${on}" onclick="raidToggle('${sid}',${s.u})" class="flex items-center gap-2 text-left rounded-lg border p-2 ${on?"border-rose-400 bg-rose-500/15":"border-slate-700 bg-[#0b1120]"}"><span class="w-4">${on?"☑":"☐"}</span>${ico(s)}<span class="flex-1 min-w-0"><b class="block leading-tight" style="color:${R[s.r][1]}">${def(s).n}</b><span class="text-xs text-slate-400">${adm?`Адмірал ${esc(def(adm).n)}`:"Без адмірала"}</span></span><b class="text-sky-400">${fmt(shipPow(s))}</b></button>`}).join("");
+ const massCards=group(all.filter(mass)).sort((a,b)=>b[0].r-a[0].r||a[0].t-b[0].t).map(a=>{const u=a[0].u,k=a.filter(x=>rsq.includes(x.u)).length;return`<div class="rounded-lg border border-slate-700 border-l-4 bg-[#0b1120] p-2" style="border-left-color:${R[a[0].r][1]}"><div class="flex items-center gap-2 text-sm">${ico(a[0])}<b class="flex-1 text-slate-100 leading-tight">${def(a[0]).n}</b><span class="text-sky-400 whitespace-nowrap">${fmt(shipPow(a[0]))} сили</span></div><div class="flex items-center gap-1 mt-1"><span class="flex-1 text-sm ${k?"text-rose-300 font-bold":"text-slate-400"}">${k} / ${a.length}</span>${btn("−1",`raidAdd('${sid}',${u},-1)`,!k,"sm")}${btn("+1",`raidAdd('${sid}',${u},1)`,k>=a.length,"sm")}${btn("Макс",`raidAdd('${sid}',${u},1e9)`,k>=a.length,"sm")}</div></div>`}).join("");
+ show(`<div role="dialog" aria-modal="true" class="panel max-w-3xl w-full max-h-[90vh] flex flex-col gap-3"><div class="flex justify-between"><b class="text-lg">Ударна ескадра проти ${esc(p.empire_name)}</b>${btn("✕",`playerCard('${sid}')`)}</div><div class="flex flex-wrap items-center gap-3 rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-2"><div class="flex-1"><div class="text-xs text-slate-400">Бойова сила ескадри</div><b class="text-3xl text-rose-300">${fmt(rsqPow())}</b><span class="ml-2 text-sm text-slate-400">кораблів: ${rsq.length} · грабунок до ${fmt(Math.floor(rsqPow()*.4))} кр.</span></div>${btn("⚔️ Вибрати весь флот",`raidAll('${sid}')`,!all.length,"!border-amber-400 text-amber-100 font-bold")}${btn("Скинути",`raidSetup('${sid}')`,!rsq.length)}</div>
+ <div id="raidlist" class="overflow-y-auto min-h-0 space-y-3">${caps?`<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${caps}</div>`:""}<div class="grid grid-cols-1 md:grid-cols-2 gap-2">${massCards}</div></div>${why?`<p class="text-xs text-amber-300">${esc(why)}</p>`:""}<button type="button" onclick="launchRaid('${sid}')" ${!rsq.length||why?"disabled":""} class="w-full rounded-lg py-3 text-lg font-bold border border-rose-400 bg-gradient-to-r from-rose-800 via-red-600 to-rose-800 text-white shadow-lg shadow-rose-500/40 disabled:opacity-40">⚔️ Вирушити в атаку (${C.pvp.flight/60} хв)</button></div>`);$("raidlist").scrollTop=top}
+function raidAll(id){rsq=freeShips().map(s=>s.u);raidSetup(id,true)}
+function raidToggle(id,u){rsq=rsq.includes(u)?rsq.filter(x=>x!==u):[...rsq,u];raidSetup(id,true)}
+function raidAdd(id,u,n){const a=stack(u).filter(x=>!busy(x)).map(x=>x.u);if(n<0){const last=a.filter(x=>rsq.includes(x)).pop();rsq=rsq.filter(x=>x!==last)}else rsq.push(...a.filter(x=>!rsq.includes(x)).slice(0,n));raidSetup(id,true)}
+let launching=false;
+async function launchRaid(id){regen();const p=player(id),ids=rsq.filter(u=>by(u)&&!busy(by(u)));if(launching||!p||!ids.length||attackBlock(p))return;launching=true;
+ try{await shieldOf(p);if(attackBlock(p))return toast(attackBlock(p));const ships=ids.map(u=>snap(by(u))),attack=ships.reduce((a,s)=>a+s.p,0),arrives=Date.now()+C.pvp.flight*1000;
+  const r=await q(sb.from("pvp_raids").insert({attacker_id:me,attacker_name:nick,defender_id:id,defender_name:p.empire_name,attack_power:attack,fleet_snapshot:{ships},arrives_at:new Date(arrives).toISOString(),status:"flying"}).select().single());
+  S.energy--;S.raids.push({id:r.id,foe:id,name:p.empire_name,ships:ids,arrives,left:C.pvp.flight,total:C.pvp.flight,back:false});rsq=[];hide();done();
+  await sendMail(id,"alarm",`🚨 ${nick} атакує вас!`,{text:`Ворожий флот прибуде через ${C.pvp.flight/60} хв.`,raid:r.id})}catch(e){fail(e)}finally{launching=false}}
+async function recall(id){const r=S.raids.find(x=>String(x.id)===id);if(!r||r.back)return;try{const rows=await q(sb.from("pvp_raids").update({status:"recalled"}).eq("id",r.id).eq("status","flying").select());if(!rows.length)return poll();r.back=true;r.left=Math.max(0,r.total-(r.arrives-Date.now())/1000);done()}catch(e){fail(e)}}
+
+/* ---------- автономний розрахунок бою ---------- */
+function fight(raid,d,shielded){const att=(obj(raid.fleet_snapshot).ships||[]).map(s=>({...s,r:rar(s.r),p:num0(s.p)})),aPow=att.reduce((a,s)=>a+s.p,0);
+ if(shielded)return{at:Date.now(),shield:true};
+ const P=C.pvp,dShips=d.ships.map(s=>({...s})),dPow=d.power,attWin=aPow>0&&aPow*(.9+Math.random()*.2)>dPow*(.9+Math.random()*.2);
+ const[winS,loseS]=attWin?[att,dShips]:[dShips,att],winP=attWin?aPow:dPow,loseP=attWin?dPow:aPow,sum=a=>a.reduce((x,s)=>x+s.p,0);
+ const take=(list,pct)=>{const m=list.filter(s=>!s.c).sort(()=>Math.random()-.5);return m.slice(0,Math.floor(m.length*pct+Math.random()))};
+ const lost=take(loseS,.25+Math.random()*.15),won=take(winS,.01+.07*Math.min(1,loseP/Math.max(1,winP)));
+ while(won.length&&(won.length>lost.length||sum(won)>sum(lost)))won.pop(); // переможець ніколи не втрачає більше
+ [...lost,...won].forEach(s=>s.dead=1);
+ const broken=loseS.filter(s=>s.c).map(s=>s.u),nano=Math.ceil(lost.reduce((a,s)=>a+R[s.r][3],0)*P.salvage),glory=Math.round(10+20*Math.min(2,loseP/Math.max(1,winP)));
+ const loot=attWin?Math.max(0,Math.floor(Math.min(d.credits*P.loot,Math.floor(aPow*.4)))):0,hours=d.prem?P.premShieldHours:P.shieldHours;
+ const side=(list,won_,credits)=>({dead:list.filter(s=>s.dead).map(s=>s.u),broken:won_?[]:broken,credits,nano:won_?nano:0,glory:won_?glory:0});
+ return{at:Date.now(),attWin,loot,nano,glory,hours,repair:broken.length,shieldUntil:Date.now()+hours*36e5,att:side(att,attWin,loot),def:side(dShips,!attWin,-loot),
+  report:{att:{name:raid.attacker_name,power:aPow,ships:sideRows(att)},dfn:{name:raid.defender_name,power:dPow,ships:shipRows(dShips),buildings:sideRows(d.towers)}}}}
+async function resolveRaid(raid){const at=Date.parse(raid.arrives_at),row_=await q(sb.from("profiles").select("*").eq("id",raid.defender_id).single());
+ const blocked=await shieldOf(row_)>at,mineDef=raid.defender_id===me;
+ const d=mineDef?{...baseForces(Date.now(),Date.now()),credits:S.credits,prem:prem()}:intel(row_,at),result=fight(raid,d,blocked);
+ // атомарний замок: лише один клієнт переведе рейд із flying; ціль під щитом — флот просто повертається
+ const locked=await q(sb.from("pvp_raids").update({status:blocked?"recalled":"resolved"}).eq("id",raid.id).eq("status","flying").select());if(!locked.length||blocked)return;
+ const data={...result.report,attWin:result.attWin,loot:result.loot,nano:result.nano,glory:result.glory,hours:result.hours,repair:result.repair};
+ for(const[id,isAtt,other]of[[raid.attacker_id,true,raid.defender_name],[raid.defender_id,false,raid.attacker_name]]){const win=isAtt===result.attWin,change=isAtt?result.att:result.def;
+  await sendMail(id,"raid_impact","Наслідки бою",{raid:raid.id,deltaCredits:change.credits,deadShipIds:change.dead,brokenCapIds:change.broken,gloryGain:change.glory,nanoGain:change.nano,shieldUntil:isAtt?0:result.shieldUntil,at:result.at});
+  await sendMail(id,"battle",`${win?"Перемога":"Поразка"}: ${isAtt?"рейд на":"напад від"} ${other}`,{win,battle:data})}
+ if(!mineDef)await sb.from("profiles").update({shield_until:new Date(result.shieldUntil).toISOString()}).eq("id",raid.defender_id)} // якщо RLS забороняє, щит рахує shieldOf
+// застосовує один raid_impact; значення обмежуються, щоб чужий лист не міг спустошити акаунт
+function applyImpact(x,raid){if(S.applied.includes(raid.id))return false;const isAtt=raid.attacker_id===me;
+ S.applied.push(raid.id);S.applied=S.applied.slice(-100);S.raids=S.raids.filter(r=>r.id!==raid.id);
+ const d=num0(x.deltaCredits);S.credits=Math.max(0,S.credits+(d<0?-Math.min(-d,S.credits*C.pvp.loot):Math.min(d,num0(raid.attack_power)*.4)));
+ const massShips=of("s").filter(mass),dead=massShips.filter(s=>(x.deadShipIds||[]).includes(s.u)).slice(0,Math.ceil(massShips.length*.4)).map(s=>s.u);
+ S.items=S.items.filter(i=>!dead.includes(i.u));
+ const left=Math.max(0,C.pvp.repair-(Date.now()-num0(x.at))/1000);of("s").filter(s=>flag(s)&&(x.brokenCapIds||[]).includes(s.u)).forEach(s=>s.rep=left);
+ S.scrap+=Math.min(1e5,Math.max(0,num0(x.nanoGain)));S.glory+=Math.min(50,Math.max(0,num0(x.gloryGain)));
+ if(!isAtt)S.myShield=Math.min(Date.now()+C.pvp.premShieldHours*36e5,num0(x.shieldUntil));tidy();return true}
+// повертає зчитані листи; прочитаними вони стають лише після успішного запису game_state
+async function applyImpacts(){const rows=await q(sb.from("player_mail").select("*").eq("receiver_id",me).eq("mail_type","raid_impact").eq("is_read",false));
+ let changed=false;for(const m of rows){const x=bodyOf(m),found=await q(sb.from("pvp_raids").select("*").eq("id",x.raid));const raid=found[0];
+  if(raid&&raid.status==="resolved"&&(raid.attacker_id===me||raid.defender_id===me)&&applyImpact(x,raid))changed=true}
+ return{rows,changed}}
+async function poll(){if(!started||polling)return;polling=true;
+ try{const mineRows=await q(sb.from("pvp_raids").select("*").or(`attacker_id.eq.${me},defender_id.eq.${me}`).eq("status","flying"));
+  const due=await q(sb.from("pvp_raids").select("*").eq("status","flying").lte("arrives_at",new Date(Date.now()).toISOString()).limit(10));
+  for(const r of due)await resolveRaid(r).catch(fail);
+  flying=mineRows.filter(r=>r.defender_id===me&&Date.parse(r.arrives_at)>Date.now());
+  for(const r of[...S.raids])if(!r.back&&r.arrives<=Date.now()){const f=await q(sb.from("pvp_raids").select("status").eq("id",r.id));if(f[0]?.status==="recalled")S.raids=S.raids.filter(x=>x!==r)}
+  await cloudSave();pvpTop()}catch(e){fail(e)}finally{polling=false}}
 function pvpTick(sec_){regen();let changed=false;
  for(const s of of("s"))if(s.rep>0){s.rep=Math.max(0,s.rep-sec_);if(!s.rep)changed=true}
- for(const r of [...S.raids]){r.left-=sec_;if(r.left>0)continue;S.raids=S.raids.filter(x=>x!==r);changed=true;if(!r.back)battle(r.foe,r.ships,true)}
- if(S.incoming){S.incoming.left-=sec_;if(S.incoming.left<=0){battle(S.incoming.foe,of("s").filter(s=>!busy(s)).map(s=>s.u),false);S.incoming=null;changed=true}}
+ for(const r of [...S.raids]){if(r.back){r.left-=sec_;if(r.left<=0){S.raids=S.raids.filter(x=>x!==r);changed=true}}else{const before=r.left;r.left=(r.arrives-Date.now())/1000;if(before>0&&r.left<=0)setTimeout(poll,500)}}
  if(changed)done()}
 function repairNow(u){const s=by(u);if(!s||!(s.rep>0)||S.crystals<C.pvp.repairCost)return;S.crystals-=C.pvp.repairCost;s.rep=0;done()}
-function pvpTop(){put("v_chat",S.chatUnread?`<span class="rounded-full bg-rose-600 text-white text-xs font-bold px-1.5">${S.chatUnread}</span>`:"");
- if(!S.pvpTold&&pvpOpen()){S.pvpTold=1;mark("rank")}put("v_dot",S.badges.rank?DOT:"");
- const unread=unreadCount();put("v_mail",unread?`<span class="rounded-full bg-rose-600 text-white text-xs font-bold px-1.5">${unread}</span>`:"");
- put("alarm",S.incoming?`<div role="alert" class="mt-2 rounded-lg border-2 border-rose-500 bg-rose-950 px-3 py-2 text-center font-bold text-rose-200">УВАГА! Вхідна атака від ${foeName(S.incoming.foe)} — прибуття через <span id="atime" class="tabular-nums"></span></div>`:"");
- put("raidbar",S.raids.map(r=>`<div class="mt-1 flex flex-wrap items-center gap-2 rounded border border-amber-600 bg-[#0b1120] px-3 py-1 text-sm">⚔ ${r.back?"Флот повертається від":"Рейд на"} ${foeName(r.foe)}: <b id="r${r.id}" class="tabular-nums"></b>${r.back?"":btn("Відкликати флот",`recall(${r.id})`,0,"sm ml-auto")}</div>`).join(""));
- pvpClock()}
-function pvpClock(){if(S.incoming){const e=$("atime");if(e)e.textContent=mmss(S.incoming.left)}for(const r of S.raids){const e=$("r"+r.id);if(e)e.textContent=mmss(r.left)}}
+const badge0=n=>n?`<span class="rounded-full bg-rose-600 text-white text-xs font-bold px-1.5">${n}</span>`:"";
+function pvpTop(){if(!started)return;put("v_chat",badge0(chatUnread));put("v_dot",S.badges.rank?DOT:"");put("v_mail",badge0(unreadCount()));
+ put("alarm",flying.map(r=>{const ships=(obj(r.fleet_snapshot).ships||[]).map(s=>({n:String(s.n),r:rar(s.r)}));return`<div role="alert" class="mt-2 flex flex-wrap items-center justify-center gap-3 rounded-lg border-2 border-rose-500 bg-rose-950 px-3 py-2 font-bold text-rose-200">УВАГА! Атакує ${esc(r.attacker_name)} — прибуття через <span id="a${safe(r.id)}" class="tabular-nums"></span>${hover(`🛸 Склад флоту: ${ships.length}`,sideRows(ships).map(x=>`${esc(x[0])} ×${x[2]}`),"cursor-help rounded border border-rose-300 px-2 text-sm")}<button type="button" class="btn" onclick="tab='exp';render()">🚀 В Експедиції (Сейв)</button></div>`}).join(""));
+ put("raidbar",S.raids.map(r=>`<div class="mt-1 flex items-center gap-2 rounded border border-amber-600 bg-[#0b1120] px-3 py-1 text-sm">⚔ ${r.back?"Флот повертається від":"Рейд на"} ${esc(r.name)}: <b id="r${safe(r.id)}" class="tabular-nums"></b>${r.back?"":btn("Відкликати флот",`recall('${safe(r.id)}')`,0,"sm ml-auto")}</div>`).join(""));pvpClock()}
+function pvpClock(){for(const r of flying){const e=$("a"+safe(r.id));if(e)e.textContent=mmss((Date.parse(r.arrives_at)-Date.now())/1000)}for(const r of S.raids){const e=$("r"+safe(r.id));if(e)e.textContent=mmss(r.left)}}
 
 /* Кузня */
 const free=i=>i.c!=="l"&&!i.at&&!i.on&&!busy(i);
@@ -867,11 +961,11 @@ function top_(){if(!topBuilt){topBuilt=true;$("top").innerHTML=`<div class="flex
  put("v_sc",`<span class="text-teal-400 font-bold">${fmt(S.scrap)}</span>`);
  put("v_cy",`<span class="text-purple-400 font-bold">${fmt(S.crystals)}</span>`);
  put("v_pw",`<span class="text-sky-400 font-bold">${fmt(power())}</span>`);
- put("v_cup",`<b>${rank()} із ${S.ai.length+1}</b>`);
+ put("v_cup",`<b>${rank()} із ${Math.max(1,players.length)}</b>`);
  pvpTop();
  put("tip_cr",about("cr")+incomeTip()+offlineTip());put("tip_sc",about("sc"));put("tip_cy",about("cy"));put("tip_pw",powerTip());
- put("tbtns",[1,10,50].map(v=>btn("x"+v,`speed=${v};top_()`,0,speed===v?"on":"")).join("")+btn(resetArm?"Точно скинути?":"Скинути прогрес","reset()"))}
-function reset(){if(!resetArm){resetArm=1;setTimeout(()=>{resetArm=0},3000);return top_()}resetArm=0;sq=[];fresh();done()}
+ put("tbtns",[1,10,50].map(v=>btn("x"+v,`speed=${v};top_()`,0,speed===v?"on":"")).join("")+btn(resetArm?"Точно скинути?":"Скинути прогрес","reset()")+`<span class="self-center px-1 text-sm text-cyan-300">🛰️ ${esc(nick)}</span>`+btn("Вийти","logout()"))}
+function reset(){if(!resetArm){resetArm=1;setTimeout(()=>{resetArm=0},3000);return top_()}resetArm=0;sq=[];const nextId=S.id;fresh();pvpInit();S.id=nextId;done()}
 const chips=(label,field,list)=>`<div class="flex flex-wrap items-center gap-1 mb-2"><span class="text-xs text-slate-400 w-20">${label}</span>${list.map(([v,n])=>`<button type="button" data-v="${v}" onclick="F.${field}=this.dataset.v;render()" aria-pressed="${F[field]===v}" class="btn sm ${F[field]===v?"on":""}">${n}</button>`).join("")}</div>`;
 // позначка чипів однієї рідкості; підказка прив'язана до рядка позначок, тому не виходить за край картки
 const chipMark=(d,n,r)=>`<span class="group cursor-help" tabindex="0" style="color:${R[r][1]}">${["C","U","R","E","L","M","Rl"][r]}:${n}<span role="tooltip" class="hidden group-hover:block group-focus:block absolute left-0 bottom-full mb-1 z-50 whitespace-nowrap rounded border bg-[#0b1120] p-2 text-xs shadow-xl" style="border-color:${R[r][1]}">${R[r][0]} чип: ${n} шт. (${d.e==="upcost"||d.e==="expSpeed"?"−":"+"}${pct2(n*C.chipBonus[r])})</span></span>`;
@@ -910,7 +1004,7 @@ function comeBack(away){const earned=Math.min(away,Math.floor(S.offlineReserve))
  if(earned>0)show(`<div role="dialog" aria-modal="true" class="panel pop w-full max-w-sm text-center space-y-2"><h2 class="text-xl font-bold text-slate-100">Звіт автономного режиму</h2>${row("Вас не було",hm(away))}${row("Покрито офлайн-резервом",hm(earned))}<div class="rounded-lg border border-slate-700 bg-[#0b1120] p-3"><div class="text-3xl font-bold text-amber-400">+${money(gain)} кр.</div></div><p class="text-xs text-slate-400">Офлайн-дохід нараховується в розмірі ${C.offlineRate*100}% від звичайного.</p>${row("Залишок резерву",`${hm(S.offlineReserve)} / ${hm(maxReserve())}`)}${btn("Прийняти","nextReport()",0,"w-full !py-2")}</div>`);
  else if(queue.length)nextReport()}
 // чесні реальні секунди відкритої активної вкладки, без прискорення часу
-function recharge(sec_){activeAcc+=sec_;while(activeAcc>=1){activeAcc--;if(Math.random()<1/7200){scanAlert(randomFoe());save()}if(S.offlineReserve>=maxReserve())continue;
+function recharge(sec_){activeAcc+=sec_;while(activeAcc>=1){activeAcc--;if(S.offlineReserve>=maxReserve())continue;
  if(++S.activePlaySec>=C.offlineRecharge){S.offlineReserve=maxReserve();S.activePlaySec=0;save();toast(`Офлайн-резерв відновлено до ${maxReserve()/3600} годин за ${C.offlineRecharge/60} хвилин активної гри!`)}}}
 function toast(text){const el=$("toast");el.textContent=text;el.style.display="block";setTimeout(()=>el.style.display="none",6000)}
 function offlineTip(){const full=S.offlineReserve>=maxReserve();
@@ -1040,246 +1134,16 @@ function critRoll(sec_){const p=Math.min(1,tech("critIncome"));critAcc+=sec_;con
  if(!hits)return;S.credits+=totalIncome()*hits;const el=$("v_cr");if(el&&el.classList){el.classList.add("crit");top_();setTimeout(()=>el.classList.remove("crit"),500)}}
 function advance(sec_){S.credits+=(totalIncome()+subsidy())*sec_;critRoll(sec_);pvpTick(sec_);for(const e of [...S.exps]){e.left-=sec_;if(e.left<=0)finish(e)}}
 
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S)fresh();
-if(S.colOpened===undefined)S.colOpened=S.id>4?C.unlock.all:0; // старе збереження з прогресом: етапи пройдені
-S.expSec=S.expSec||0;
-pvpInit();
-// капсули старого зразка стають Контейнерами уламків; Скриня Предтеч лишається у магазині
-for(const k of Object.keys(S.freeBoxes))if(k!=="chest"){S.expCrates+=S.freeBoxes[k];delete S.freeBoxes[k]}
-const seenAt=S.time||Date.now(); // запам’ятовуємо до будь-якого save()
-if(S.offlineReserve==null){S.offlineReserve=C.maxOfflineReserve;S.activePlaySec=0}
-if(!S.exps){S.exps=S.exp?[{...S.exp,id:S.id++}]:[];delete S.exp;S.premUntil=S.premUntil||0}
-// Лідери з попередніх шкал: те саме місце всередині діапазону, але в новому
-if(S.lv!==3){const prev=S.lv===2,v1={3:[10,15],4:[20,25],5:[20,30],6:[30,40]},gen={3:[8,12],4:[14,18],5:[18,24],6:[25,30]},nar={3:[15,22],4:[28,35],5:[35,45],6:[50,60]};
- for(const l of S.items.filter(i=>i.c==="l"))l.bon=l.bon.map(([k,v])=>{const general=["inc","allb","ship"].includes(k),[a,b]=(prev?general?gen:nar:v1)[l.r],[lo,hi]=(general?C.leaderGeneral:C.leaderNarrow)[l.r],q=Math.min(1,Math.max(0,(v*100-a)/(b-a)));return[k,Math.round(lo+q*(hi-lo))/100]});
- S.lv=3;save()}
-if(!S.tech){const old=["planetLimit","fleetLimit","Laser","Kinetic","Plasma","Missile","Shield","Armor","ECM","income","reward","E","M","C","D","ship","build","scrap","risk","upcost"];S.tech={};
- for(const i of S.items.filter(i=>i.c==="t")){const e=old[i.t];if(e==="risk"){S.scrap+=R[i.r][3];continue}
-  (S.tech[e]||(S.tech[e]=[0,0,0,0,0,0,0]))[e.endsWith("Limit")?4:i.r]++}
- S.items=S.items.filter(i=>i.c!=="t");save()}
-if(S.sv!==2){const old=["Скаут","Перехоплювач","Штурмовик","Бомбардувальник","Корвет","Ракетний фрегат","Ударний есмінець","Легкий крейсер","Корабель РЕБ","Важкий крейсер","Лінійний крейсер","Ескортний авіаносець","Лінкор","Важкий авіаносець","Облоговий монітор","Дредноут класу «Імператор»","Флагманський авіаносець «Бастіон»","Титан класу «Левіафан»","Зоряний руйнівник «Немезида»","Ковчег Предтеч «Омега»"];
- S.items.filter(i=>i.c==="s").forEach(i=>{i.t=C.s.findIndex(s=>s.n===old[i.t]);i.r=C.s[i.t].r});S.sv=2;save()}
-if(S.gv!==2){const old=S.items.filter(i=>i.c==="g");old.forEach(i=>S.scrap+=R[i.r][3]*i.l);S.items=S.items.filter(i=>i.c!=="g");S.gv=2;save();
- if(old.length)show(`<div class="panel max-w-sm text-center"><p>Арсенал оновлено: старі модулі (${old.length}) обміняно на нано-деталі.</p>${btn("Закрити","hide()")}</div>`)}
-render();
-const awayAtStart=Math.max(0,Math.floor((Date.now()-seenAt)/1000));
-if(awayAtStart>60)comeBack(awayAtStart);else advance(awayAtStart);
-let n=0,wasPrem=prem();
+function gameLoop(){last=Date.now();let n=0,wasPrem=prem();
 setInterval(()=>{const now=Date.now();if(hiddenAt)return;const gap=(now-last)/1000;last=now;
  if(gap>90)comeBack(Math.floor(gap)); // комп’ютер спав або браузер призупинив вкладку
  else{advance(gap*speed);if(gap<5)recharge(gap)}
- timer();chatTick();
+ timer();
  if(wasPrem!==prem()){wasPrem=prem();render()}
  if(++n%4===0){top_();save();document.querySelectorAll("[data-cost]").forEach(b=>b.disabled=S.credits<+b.dataset.cost);const bl=$("bal");if(bl)bl.textContent=fmt(S.credits)}},250);
-addEventListener("beforeunload",save);
-document.addEventListener("visibilitychange",visibility);
-if(document.hidden)visibility();
+ document.addEventListener("visibilitychange",()=>{visibility();if(document.hidden)cloudSave();else poll()});}
+showAuth();
+sb.auth.onAuthStateChange((event,session)=>{if(session?.user&&!started)setTimeout(()=>enter(session.user),0)});
 </script>
-<div id="authModal" class="fixed inset-0 z-50 hidden place-items-center bg-black/85 backdrop-blur-md p-4">
-  <div class="w-full max-w-md rounded-xl border border-sky-500/40 bg-[#0d1424] p-6 shadow-2xl space-y-4">
-    <div class="text-center">
-      <h2 class="text-2xl font-bold text-slate-100">Enthusiasm Space</h2>
-      <p class="text-xs text-slate-400 mt-1">Авторизація командного терміналу</p>
-    </div>
-    <div class="grid grid-cols-2 gap-1 rounded-lg bg-[#0b1120] p-1 border border-slate-700">
-      <button type="button" id="tabLogin" onclick="setAuthMode('login')" class="rounded-md py-1.5 text-sm font-bold bg-sky-600 text-white">Вхід</button>
-      <button type="button" id="tabReg" onclick="setAuthMode('reg')" class="rounded-md py-1.5 text-sm font-bold text-slate-400">Реєстрація</button>
-    </div>
-    <form id="authForm" onsubmit="submitAuth(event)" class="space-y-3">
-      <div id="empireField" class="hidden">
-        <label class="block text-xs text-slate-400 mb-1">Назва Імперії (унікальний нік)</label>
-        <input id="authEmpire" type="text" minlength="3" maxlength="24" placeholder="Наприклад: Нова Терра" class="w-full rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2 text-slate-100">
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Email</label>
-        <input id="authEmail" type="email" required placeholder="commander@galaxy.ua" class="w-full rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2 text-slate-100">
-      </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Пароль (мін. 6 символів)</label>
-        <input id="authPass" type="password" required minlength="6" placeholder="••••••••" class="w-full rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2 text-slate-100">
-      </div>
-      <p id="authErr" class="text-xs text-rose-400 hidden"></p>
-      <button type="submit" id="authBtn" class="w-full rounded-lg py-2.5 font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-500/25">Увійти в гру</button>
-    </form>
-    <div class="relative flex items-center py-1"><div class="flex-grow border-t border-slate-700"></div><span class="mx-2 text-xs text-slate-500">або</span><div class="flex-grow border-t border-slate-700"></div></div>
-    <button type="button" onclick="loginGoogle()" class="w-full flex items-center justify-center gap-2 rounded-lg border border-slate-600 bg-[#0b1120] hover:bg-slate-800 py-2.5 text-sm font-semibold text-slate-100">
-      <span>🌐</span> Увійти через Google
-    </button>
-    <button type="button" onclick="playGuest()" class="w-full text-center text-xs text-slate-400 hover:text-slate-200 underline pt-1">Грати локально без реєстрації (Гість)</button>
-  </div>
-</div>
-
-<script>
-const SUPABASE_URL = "https://rhtdnlhcuzxrmtsedlto.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_2jEfZEjOXDTfcocwrHnlOQ_Rd9q9WxQ";
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-let authMode = "login", onlineUser = null, onlineProfile = null, guestMode = localStorage.getItem("star-guest") === "1";
-
-function setAuthMode(m) {
-  authMode = m;
-  $("tabLogin").className = m === "login" ? "rounded-md py-1.5 text-sm font-bold bg-sky-600 text-white" : "rounded-md py-1.5 text-sm font-bold text-slate-400";
-  $("tabReg").className = m === "reg" ? "rounded-md py-1.5 text-sm font-bold bg-sky-600 text-white" : "rounded-md py-1.5 text-sm font-bold text-slate-400";
-  $("empireField").classList.toggle("hidden", m !== "reg");
-  $("authBtn").textContent = m === "login" ? "Увійти в гру" : "Створити Імперію";
-  $("authErr").classList.add("hidden");
-}
-
-function showAuthErr(msg) { const e = $("authErr"); e.textContent = msg; e.classList.remove("hidden"); }
-
-async function submitAuth(ev) {
-  ev.preventDefault();
-  const email = $("authEmail").value.trim(), password = $("authPass").value, empire = $("authEmpire").value.trim();
-  $("authErr").classList.add("hidden");
-  if (authMode === "reg") {
-    if (empire.length < 3) return showAuthErr("Введіть назву Імперії (від 3 символів)");
-    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { empire_name: empire } } });
-    if (error) return showAuthErr(error.message);
-    if (data.user) await ensureProfile(data.user, empire);
-  } else {
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) return showAuthErr("Невірний email або пароль");
-  }
-}
-
-async function loginGoogle() {
-  const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
-  if (error) showAuthErr(error.message);
-}
-
-function playGuest() {
-  guestMode = true;
-  localStorage.setItem("star-guest", "1");
-  $("authModal").style.display = "none";
-}
-
-async function logoutOnline() {
-  await cloudSave();
-  await sb.auth.signOut();
-  localStorage.removeItem("star-guest");
-  location.reload();
-}
-
-async function ensureProfile(user, customName) {
-  let { data: prof } = await sb.from("profiles").select("*").eq("id", user.id).single();
-  if (!prof) {
-    const fallbackName = customName || user.user_metadata?.empire_name || user.user_metadata?.full_name || ("Імперія-" + user.id.slice(0, 5));
-    fresh();
-    const { data: created, error } = await sb.from("profiles").insert({
-      id: user.id,
-      email: user.email,
-      empire_name: fallbackName,
-      power: power(),
-      pvp_glory: S.glory || 0,
-      is_premium: prem(),
-      game_state: S
-    }).select().single();
-    if (error) return showAuthErr("Ця назва Імперії вже зайнята або помилка профілю: " + error.message);
-    prof = created;
-  }
-  onlineUser = user;
-  onlineProfile = prof;
-  if (prof.game_state && prof.game_state.id) {
-    S = prof.game_state;
-    pvpInit();
-    const away = Math.max(0, Math.floor((Date.now() - (S.time || Date.now())) / 1000));
-    if (away > 60) comeBack(away); else advance(away);
-  }
-  $("authModal").style.display = "none";
-  render();
-  subscribeRealtime();
-}
-
-async function cloudSave() {
-  if (!onlineUser) return;
-  S.time = Date.now();
-  await sb.from("profiles").update({
-    power: power(),
-    pvp_glory: S.glory || 0,
-    is_premium: prem(),
-    premium_until: S.premUntil ? new Date(S.premUntil).toISOString() : null,
-    shield_until: S.myShield ? new Date(S.myShield).toISOString() : null,
-    last_seen: new Date().toISOString(),
-    game_state: S
-  }).eq("id", onlineUser.id);
-}
-
-const _origSave = save;
-save = function() { _origSave(); };
-setInterval(() => { if (onlineUser && !document.hidden) cloudSave(); }, 15000);
-
-const _origTop = top_;
-top_ = function() {
-  _origTop();
-  const tb = $("tbtns");
-  if (tb && !$("onlineBadge")) {
-    const badge = document.createElement("span");
-    badge.id = "onlineBadge";
-    badge.className = "inline-flex items-center gap-1.5 ml-2 text-xs text-sky-300";
-    badge.innerHTML = onlineProfile
-      ? `<span>🛰️ <b>${esc(onlineProfile.empire_name)}</b></span><button type="button" class="btn sm !border-rose-500/50 text-rose-300" onclick="logoutOnline()">Вийти</button>`
-      : `<button type="button" class="btn sm !border-sky-500 text-sky-300" onclick="$('authModal').style.display='grid'">Увійти в онлайн</button>`;
-    tb.appendChild(badge);
-  }
-};
-
-const _origSendChat = sendChat;
-sendChat = async function() {
-  if (!onlineProfile) return _origSendChat();
-  const el = $("chatin"), text = (el.value || "").trim();
-  if (!text) return;
-  el.value = "";
-  await sb.from("global_chat").insert({
-    user_id: onlineUser.id,
-    empire_name: onlineProfile.empire_name,
-    is_premium: prem(),
-    message: text
-  });
-};
-
-async function loadCloudChat() {
-  const { data } = await sb.from("global_chat").select("*").order("created_at", { ascending: false }).limit(50);
-  if (!data) return;
-  S.globalChat = data.reverse().map(m => ({
-    i: m.user_id === onlineUser?.id ? -1 : 999,
-    customName: m.empire_name,
-    text: m.message,
-    at: new Date(m.created_at).getTime(),
-    prem: m.is_premium
-  }));
-  if (modalKind === "chat") fillList(chatHtml());
-}
-
-function subscribeRealtime() {
-  loadCloudChat();
-  sb.channel("public:global_chat")
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "global_chat" }, payload => {
-      const m = payload.new;
-      S.globalChat.push({
-        i: m.user_id === onlineUser?.id ? -1 : 999,
-        customName: m.empire_name,
-        text: m.message,
-        at: new Date(m.created_at).getTime(),
-        prem: m.is_premium
-      });
-      S.globalChat.splice(0, S.globalChat.length - 50);
-      if (modalKind === "chat") fillList(chatHtml());
-      else if (m.user_id !== onlineUser?.id) { S.chatUnread++; pvpTop(); }
-    })
-    .subscribe();
-}
-
-(async function initAuth() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (session?.user) {
-    await ensureProfile(session.user);
-  } else if (!guestMode) {
-    $("authModal").style.display = "grid";
-  }
-  top_();
-})();
-</script>
-
 </body>
 </html>
