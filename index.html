@@ -859,7 +859,7 @@ const free=i=>i.c!=="l"&&!i.at&&!i.on&&!busy(i);
 let fcat="all",fsmall=false;
 // вільні предмети, зібрані за шаблоном і рідкістю; спершу витрачаються копії з найнижчим рівнем
 const forgeStacks=()=>Object.values(S.items.filter(free).reduce((g,i)=>{const k=i.c+"-"+i.t+"-"+i.r;(g[k]=g[k]||[]).push(i);return g},{})).map(a=>a.sort((x,y)=>x.l-y.l));
-function forgeRarity(f){const x=Math.random(),up=f.c==="s"&&f.r===3?C.epicShipForgeUp:.25;return x<.9-up?f.r:x<.9?Math.min(6,f.r+1):Math.max(0,f.r-1)}
+function forgeRarity(f){const x=Math.random(),up=f.c==="s"&&f.r===3?C.epicShipForgeUp:.4;return x<.9-up?f.r:x<.9?Math.min(6,f.r+1):Math.max(0,f.r-1)}
 function reroll(){const f=lastForge,it=f&&by(f.u);if(!it||!free(it)||S.crystals<C.cost.reroll)return;S.crystals-=C.cost.reroll;S.items=S.items.filter(x=>x!==it);
  const r=forgeRarity(f),made=add(f.c,pickT(f.c,r,f.t),r);lastForge={...f,u:made.u};done();reveal(made)}
 function forgeOne(trio){const f=trio[0],r=forgeRarity(f),ids=trio.map(i=>i.u);
