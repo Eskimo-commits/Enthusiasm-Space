@@ -33,9 +33,11 @@ body{background:#050811;color:#cbd5e1;font-family:'IBM Plex Sans Condensed',syst
 <main id="main" class="px-3 pb-20 max-w-6xl mx-auto"></main>
 <div id="toast" role="status" style="display:none" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 rounded-lg border border-emerald-600 bg-[#151f32] px-4 py-2 text-emerald-300 shadow-xl"></div>
 <button type="button" onclick="openChat()" class="fixed bottom-4 right-4 z-10 flex items-center gap-2 rounded-full border border-indigo-400/60 bg-[#151f32] px-4 py-2 text-sm font-semibold text-indigo-200 shadow-lg shadow-indigo-500/30 hover:bg-indigo-900/60">💬 Загальний чат <span id="v_chat"></span></button>
-<div id="auth" class="fixed inset-0 z-40 place-items-center bg-[#050811]/95 p-4" style="display:grid"></div>
+<div id="authModal" class="fixed inset-0 z-40 place-items-center bg-[#050811]/95 p-4" style="display:grid"></div>
 <div id="modal" class="fixed inset-0 z-20 hidden place-items-center bg-black/70 p-4"></div>
 <script>
+(()=>{
+
 /* ===================== GAME_CONFIG: редагуйте тут =====================
    imageUrl: "" — вставте шлях до свого 2D-арту, напр. "art/volcano.png"
    Категорії будівель: E енергетика, M видобуток, C комерція, D оборона
@@ -79,7 +81,7 @@ const GAME_CONFIG={
  // Преміум, Скриня Предтеч і Лідери
  premium:{plans:[[7,250],[30,800]],income:.1,planets:2,fleet:2500,scrap:.1,expeditions:2,reserve:16*3600},
  chest:{image:"art/precursor_chest.png",price:100,ten:900,leaderChance:.3,odds:[0,0,0,55,30,12,3]},
- crystalBank:[100,500,2500], anomalyCrystals:{chance:.015,minPower:5000,min:5,max:20},
+ anomalyCrystals:{chance:.015,minPower:5000,min:5,max:20},
  cost:{minutesPerCrystal:2,insurance:15,reserve:10,reroll:5},
  l:[{n:"Губернатор",imageUrl:""},{n:"Адмірал",imageUrl:""},{n:"Імператор Август Соляріс",imageUrl:""}],
  leaderNames:[["Тит","Аврелій","Кассій","Максимус","Люцій","Октавій","Валерій","Марк","Север","Юлій"],["Соляріс","Небула","Квазар","Войд","Астраліс","Нова","Зеніт","Екліпс","Космос","Орбіта"]],
@@ -365,8 +367,10 @@ const C=GAME_CONFIG,R=C.rarities,$=id=>document.getElementById(id);
 const CAT={p:"Планети",b:"Будівлі",s:"Кораблі",g:"Обладнання",t:"Технології"},BC={E:"Енергетика",M:"Видобуток",C:"Комерція",D:"Оборона"},SL={M:"Main",S:"Secondary",D:"Defense"};
 const BOX={col:["Колонізація",["p","b"]],yard:["Верф",["s"]],arm:["Арсенал",["g"]],sci:["Наука",["t"]]};
 const ICON={l:'<circle cx="16" cy="10" r="5"/><path d="M5 29c1-8 5-11 11-11s10 3 11 11M10 4l3 3 3-5 3 5 3-3"/>',p:'<circle cx="16" cy="16" r="8"/><ellipse cx="16" cy="16" rx="14" ry="4" transform="rotate(-20 16 16)"/>',b:'<path d="M4 28h24M7 28V14l7-5v19M14 17h11v11M19 21h2"/>',s:'<path d="M16 3l5 15 7 7-9-2-3 6-3-6-9 2 7-7z"/>',g:'<circle cx="16" cy="16" r="6"/><path d="M16 2v8M16 22v8M2 16h8M22 16h8"/>',t:'<ellipse cx="16" cy="16" rx="13" ry="5"/><ellipse cx="16" cy="16" rx="13" ry="5" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="13" ry="5" transform="rotate(120 16 16)"/>'};
-let S,tab="box",sub="g",F={r:"",k:"",sort:"r"},sq=[],sec=0,dur=1,speed=1,last=Date.now(),resetArm=0,note="";
+let S,tab="box",sub="g",F={r:"",k:"",sort:"r"},sq=[],sec=0,dur=1,last=Date.now(),note="";
 
+const speed=1;
+const ADMIN_NICK="by_eskimo",UAH_RATE=5,DONATE_URL="https://donatello.to/VintageStory";
 const mark=(...tabs)=>{if(S.badges)for(const k of tabs)S.badges[k]=1};
 function subsidy(){return S.colOpened<C.subsidyOpens?C.baseIncome:0}
 function add(c,t,r){if(c==="p"||c==="b"||c==="l"&&t!==1)mark("col","inv");else if(c==="s"||c==="g"||c==="l")mark("fleet","inv");
@@ -441,7 +445,7 @@ function odds(sec_,ships,d=1,risky=false){const o=C.sectors[sec_].odds,rec=recPo
  let a=o[2]*k+(risky?C.event.risk:0),c=o[3]*k;if(tactic(sec_,ships)){if(sec_===1)a=Math.max(0,a-C.tactic.riskCut);else c=Math.max(0,c-C.tactic.riskCut)}
  const room=100-o[1]-5;if(a+c>room){const q=room/(a+c);a*=q;c*=q}return[100-o[1]-a-c,o[1],a,c]}
 const hasEvent=e=>e.sec>0&&e.min>=C.event.minTime,eventReady=e=>1-e.left/(e.total||e.min*60)>=C.event.at;
-function choose(id,c){const e=S.exps.find(x=>x.id===id);if(!e||e.choice||!hasEvent(e)||!eventReady(e))return;e.choice=c;done()}
+function choose(id,c){const e=S.exps.find(x=>x.id===id);if(!e||!["risk","safe"].includes(c)||e.choice||!hasEvent(e)||!eventReady(e))return;e.choice=c;done()}
 /* безкоштовні трофейні контейнери */
 const boxName=k=>k==="chest"?"Скриня Предтеч":`${BOX[k.split("_")[0]][0]} (${C.crates[k.split("_")[1]].name})`;
 function addFree(k){S.freeBoxes[k]=(S.freeBoxes[k]||0)+1;mark(k==="chest"?"shop":"box")}
@@ -494,7 +498,7 @@ const shipTable=(head,rows)=>`<div class="panel overflow-x-auto"><table class="m
 function fleetTable(){const all=of("s"),total=all.reduce((a,s)=>a+shipPow(s),0);
  const rows=shipRows().filter(x=>showAll||x.a.length).map(({d,t,a})=>{const n=a.length,u=n?a[0].u:0,free=a.filter(i=>!busy(i)).length,val=n?sellVal(a[0]):0;
   return`<tr class="border-t border-slate-700 ${n?"":"opacity-50"}">${shipCells(d,t,n)}<td>${fmt(d.w)}</td><td>${fmt(a.reduce((s,x)=>s+shipPow(x),0))}</td><td class="text-right">${btn("Продати 1",`sellStack(${u},1)`,!free,"sm")} ${btn("Продати все",`sellStack(${u},${free})`,!free,"sm")}<div class="text-xs text-slate-400">${n?`+${val} / +${val*free} нано`:""}${n>free?` · поза базою ${n-free}`:""}</div></td></tr>`}).join("");
- return`<div class="flex flex-wrap justify-between items-center gap-2 mb-2"><p>Кораблів у флотилії: <b class="text-slate-100">${all.length}</b> · Бойова сила флоту: <b class="text-sky-400">${fmt(total)}</b></p>${btn(showAll?"Сховати відсутні класи":"Показати відсутні класи","showAll=!showAll;render()",0,showAll?"on":"")}</div>${rows?shipTable("<th>Базова сила</th><th>Загальна сила</th><th></th>",rows):"<p>Кораблів немає. Відкрийте контейнер Верфі.</p>"}`}
+ return`<div class="flex flex-wrap justify-between items-center gap-2 mb-2"><p>Кораблів у флотилії: <b class="text-slate-100">${all.length}</b> · Бойова сила флоту: <b class="text-sky-400">${fmt(total)}</b></p>${btn(showAll?"Сховати відсутні класи":"Показати відсутні класи","toggleAll()",0,showAll?"on":"")}</div>${rows?shipTable("<th>Базова сила</th><th>Загальна сила</th><th></th>",rows):"<p>Кораблів немає. Відкрийте контейнер Верфі.</p>"}`}
 function massTable(){const rows=shipRows().filter(x=>x.d.r<4&&x.a.length).map(({d,t,a})=>{const u=a[0].u,free=a.filter(i=>!busy(i)).length,q=a.filter(i=>sq.includes(i.u)).length,one=shipPow(a[0]),full=q>=free||sqPow()+one>fleetLimit();
   return`<tr class="border-t border-slate-700">${shipCells(d,t,a.length)}<td>${fmt(one)}${plus(one-d.w,"тех.")}</td><td><span class="inline-block w-6 text-center">${q}</span> ${btn("−1",`send(${u},-1)`,!q,"sm")} ${btn("+1",`send(${u},1)`,full,"sm")} ${btn("+5",`send(${u},5)`,full,"sm")} ${btn("Макс",`send(${u},1e9)`,full,"sm")}</td></tr>`}).join("");
  return`<h2 class="font-bold my-2">Масовий флот</h2>${rows?shipTable("<th>Сила 1</th><th>В ескадру</th>",rows):"<p>Масових кораблів немає.</p>"}`}
@@ -502,9 +506,9 @@ function massTable(){const rows=shipRows().filter(x=>x.d.r<4&&x.a.length).map(({
 let openP=0;
 function expand(u){openP=openP===u?0:u;render()}
 // заповнює порожні слоти найприбутковішими саме для цієї планети будівлями
-function autoBuild(u){const p=by(u),free_=slots(p)-inside(u).length,here=b=>income({...b,at:u});
+function autoBuild(u){const p=by(u);if(!p||p.c!=="p")return;const free_=slots(p)-inside(u).length,here=b=>income({...b,at:u});
  of("b").filter(b=>!b.at).sort((a,b)=>here(b)-here(a)||buildPow({...b,at:u})-buildPow({...a,at:u})).slice(0,Math.max(0,free_)).forEach(b=>b.at=u);done()}
-function stripPlanet(u){inside(u).forEach(b=>b.at=0);done()}
+function stripPlanet(u){if(by(u)?.c!=="p")return;inside(u).forEach(b=>b.at=0);done()}
 function govBlock(p){const free_=freeLeaders(false).length;
  return`<h4 class="text-xs font-bold text-amber-300 mb-1">Губернатор планети</h4>${leaderOf(p.u)?leaderSlot(p.u,false):`<button type="button" onclick="openLeader(${p.u})" class="w-full rounded-lg border-2 border-dashed border-slate-700 hover:border-amber-400 hover:bg-slate-800/40 px-3 py-2 text-sm">+ Призначити губернатора <span class="text-xs text-slate-400">· доступно: ${free_}</span></button>`}`}
 function planetRow(p,limitReached){const d=def(p),col=R[p.r][1],bs=inside(p.u),n=slots(p),open=openP===p.u;
@@ -549,9 +553,11 @@ const grid=a=>`<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${a.join(""
 
 function upgrade(u){const i=by(u);if(i.l>=10||S.scrap<upCost(i))return;S.scrap-=upCost(i);i.l++;done()}
 function sell(u){const i=by(u);if(busy(i))return;S.scrap+=sellVal(i);inside(u).forEach(x=>x.at=0);S.items=S.items.filter(x=>x!==i);sq=sq.filter(x=>x!==u);done()}
-function toggle(u){const p=by(u);if(!p.on&&of("p").filter(x=>x.on).length>=planetLimit())return;p.on=p.on?0:1;done()}
-function attach(u,host){if(!u)return;by(+u).at=host;done()}
-function detach(u){by(u).at=0;done()}
+function toggle(u){const p=by(u);if(!p||p.c!=="p")return;if(!p.on&&of("p").filter(x=>x.on).length>=planetLimit())return;p.on=p.on?0:1;done()}
+function attach(u,host){const i=by(+u),t=by(+host);if(!i||!t||i.at||busy(i)||busy(t))return;
+ const fits_=i.c==="b"?t.c==="p"&&inside(t.u).length<slots(t):i.c==="g"?t.c==="s"&&inside(t.u).filter(g=>def(g).k===def(i).k).length<slots(t)[def(i).k]:i.c==="l"&&!leaderOf(t.u)&&(i.t===1?t.c==="s"&&flag(t):t.c==="p");
+ if(!fits_)return;i.at=t.u;done()}
+function detach(u){const i=by(u);if(!i||busy(i))return;i.at=0;done()}
 function done(){save();render();saveSoon()}
 // після будь-яких змін повертає в інвентар те, що лишилося без господаря або без слота
 function tidy(){const ids=new Set(S.items.map(i=>i.u));S.items.forEach(i=>{if(i.at&&!ids.has(i.at))i.at=0});
@@ -578,7 +584,7 @@ function tenShort(it){const d=def(it);if(it.c==="l")return`${it.t===1?"Адмі�
 const sellable=x=>!x.sold&&by(x.it.u)&&canSell(x.it);
 function tenSellList(list){for(const x of list){if(!sellable(x))continue;S.scrap+=sellVal(x.it);S.items=S.items.filter(i=>i.u!==x.it.u);x.sold=true}done();showTen()}
 function showTen(first){const top=first?0:$("tenlist")?.scrollTop||0,[box,kind]=tenBox||[],chest=box==="chest",exp=box==="exp",cost=box&&!chest&&!exp?price(kind)*10:0;
- const cards=ten.map((x,n)=>{const it=x.it,col=R[it.r][1];return`<div class="relative flex flex-col items-center gap-1 rounded-lg border-2 bg-[#0b1120] p-2 text-center ${x.sold?"opacity-40":""}" style="border-color:${col};background:linear-gradient(180deg,${col}24 0%,#0b1120 100%);box-shadow:0 0 ${it.r>=3?18+it.r*3:8}px ${col}${it.r>=3?"99":"44"},inset 0 0 18px ${col}1a">${x.fresh?'<span class="absolute -top-2 rounded bg-emerald-500 px-1 text-[10px] font-bold text-slate-950">НОВИЙ!</span>':""}${bigArt(it,"w-14 h-14",36)}<b class="text-sm leading-tight text-slate-100">${def(it).n}</b>${badge(it.r)}<span class="text-sm font-bold text-sky-300">${tenShort(it)}</span><div class="mt-auto w-full">${it.c==="t"?'<span class="text-xs text-slate-400">Вже діє</span>':x.sold?'<span class="text-xs text-slate-400">Продано</span>':sellable(x)?btn(`Продати (+${sellVal(it)} нано)`,`tenSellList([ten[${n}]])`,0,"sm w-full"):""}</div></div>`}).join("");
+ const cards=ten.map((x,n)=>{const it=x.it,col=R[it.r][1];return`<div class="relative flex flex-col items-center gap-1 rounded-lg border-2 bg-[#0b1120] p-2 text-center ${x.sold?"opacity-40":""}" style="border-color:${col};background:linear-gradient(180deg,${col}24 0%,#0b1120 100%);box-shadow:0 0 ${it.r>=3?18+it.r*3:8}px ${col}${it.r>=3?"99":"44"},inset 0 0 18px ${col}1a">${x.fresh?'<span class="absolute -top-2 rounded bg-emerald-500 px-1 text-[10px] font-bold text-slate-950">НОВИЙ!</span>':""}${bigArt(it,"w-14 h-14",36)}<b class="text-sm leading-tight text-slate-100">${def(it).n}</b>${badge(it.r)}<span class="text-sm font-bold text-sky-300">${tenShort(it)}</span><div class="mt-auto w-full">${it.c==="t"?'<span class="text-xs text-slate-400">Вже діє</span>':x.sold?'<span class="text-xs text-slate-400">Продано</span>':sellable(x)?btn(`Продати (+${sellVal(it)} нано)`,`tenSell(${n})`,0,"sm w-full"):""}</div></div>`}).join("");
  show(`<div role="dialog" aria-modal="true" aria-label="Результати десяти контейнерів" class="${first?"pop ":""}w-full max-w-4xl max-h-[92vh] flex flex-col rounded-xl border border-slate-600 bg-[#151f32]"><h2 class="text-xl font-bold text-slate-100 text-center p-3 border-b border-slate-700">${exp?"Контейнер уламків ×10":chest?"Скриня Предтеч ×10":box?`${BOX[box][0]}: ${C.crates[kind].name} ×10`:`Кузня: отримано предметів — ${ten.length}`}</h2><div id="tenlist" class="overflow-y-auto min-h-0 p-4"><div class="grid grid-cols-2 sm:grid-cols-5 gap-3">${cards}</div></div><div class="p-3 border-t border-slate-700 space-y-2">${chest?btn(`Відкрити ще ×10 (${C.chest.ten} 💎) · є ${S.crystals}`,"openChest(10)",S.crystals<C.chest.ten,"w-full !py-3 !border-purple-500 font-bold"):""}${exp?btn(`Відкрити ще ×10 · є ${S.expCrates}`,"openCrate(10)",S.expCrates<10,"w-full !py-3 !border-amber-400 font-bold"):""}${box&&!chest&&!exp?`<button type="button" class="w-full rounded-lg py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-lg shadow-amber-500/20 disabled:opacity-40 disabled:cursor-not-allowed" data-cost="${cost}" onclick="openTen('${box}','${kind}')" ${S.credits<cost?"disabled":""}>Відкрити ще ×10 (${fmt(cost)} кр.)</button><div class="text-xs text-center text-slate-400">Залишок: <span id="bal">${fmt(S.credits)}</span> кр.</div>`:""}${btn("Забрати все","hide()",0,"w-full !py-2")}</div></div>`);
  $("tenlist").scrollTop=top}
 function openBox(box,kind){const cost=price(kind);if(!unlocked(box,kind)||S.credits<cost)return;S.credits-=cost;
@@ -638,24 +644,16 @@ const state=i=>{const host=i.rep>0?i:i.at&&by(i.at);if(host&&host.rep>0)return`�
 
 /* ---------- авторизація ---------- */
 const field=(id,type,label)=>`<label class="block text-sm text-slate-400">${label}<input id="${id}" type="${type}" class="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2 text-slate-100"></label>`;
-let authMode="login",authUser=null,entering=false;
-function authBox(body){const el=$("auth");el.style.display="grid";el.innerHTML=`<div class="panel w-full max-w-sm space-y-3"><h1 class="text-2xl font-bold text-center text-cyan-300">Enthusiasm Space</h1>${body}<p id="autherr" role="alert" class="text-sm text-rose-400 text-center"></p></div>`}
+let authUser=null,entering=false;
+function authBox(body){const el=$("authModal");el.style.display="grid";el.innerHTML=`<div class="panel w-full max-w-md space-y-4 text-center border-cyan-500/40 shadow-lg shadow-cyan-500/20" style="background:linear-gradient(180deg,rgba(14,165,233,.12),#0d1424)"><h1 class="text-3xl font-bold text-cyan-300">Enthusiasm Space</h1>${body}<p id="autherr" role="alert" class="text-sm text-rose-400"></p></div>`}
 const authError=t=>{const el=$("autherr");if(el)el.textContent=t};
-function showAuth(mode){authMode=mode||authMode;const reg=authMode==="register";
- authBox(`<div class="grid grid-cols-2 gap-2">${btn("Вхід","showAuth('login')",0,reg?"":"on")}${btn("Реєстрація","showAuth('register')",0,reg?"on":"")}</div>${field("au_mail","email","Email")}${field("au_pass","password","Пароль")}${reg?field("au_nick","text","Нікнейм гравця (3–24 символи)"):""}${btn(reg?"Зареєструватися":"Увійти","submitAuth()",0,"w-full !py-2 !border-cyan-400 font-bold")}${btn("Увійти через Google","googleAuth()",0,"w-full !py-2")}`)}
-// якщо RLS не дає читати profiles без входу, перевірка повториться після входу в createProfile
+function showAuth(){authBox(`<p class="text-slate-300">Космічна стратегія: розбудовуйте колонії, збирайте флот, вирушайте в експедиції та змагайтеся з реальними командирами.</p><button type="button" onclick="googleAuth()" class="w-full rounded-lg py-3 text-lg font-bold border border-cyan-400 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-100 shadow-lg shadow-cyan-500/30">🌐 Увійти через Google</button>`)}
 async function nickFree(name){const{data,error}=await sb.from("profiles").select("id").ilike("empire_name",name.replace(/[\\%_]/g,"\\$&")).limit(1);return !!error||!data.length}
 const badNick=n=>n.length<3||n.length>24?"Нікнейм має містити від 3 до 24 символів.":"";
-async function submitAuth(){const email=$("au_mail").value.trim(),password=$("au_pass").value;authError("");
- try{if(authMode==="login"){const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)return authError(error.message);if(data.user)await enter(data.user);return}
-  const name=$("au_nick").value.trim();if(badNick(name))return authError(badNick(name));if(!await nickFree(name))return authError("Цей нікнейм уже зайнятий.");
-  const{data,error}=await sb.auth.signUp({email,password,options:{data:{empire_name:name}}});if(error)return authError(error.message);
-  if(data.user&&data.session)await enter(data.user);else authError("Перевірте пошту: підтвердіть адресу за посиланням, а потім увійдіть.")}
- catch(e){authError(e.message)}}
-async function googleAuth(){const{error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)authError(error.message)}
+async function googleAuth(){const{error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin}});if(error)authError(error.message)}
 async function enter(user){if(started||entering)return;entering=true;authUser=user;
  try{let row=await q(sb.from("profiles").select("*").eq("id",user.id).maybeSingle());
-  if(!row){const want=user.user_metadata?.empire_name;if(!want)return askNick();row=await createProfile(want)}
+  if(!row)return askNick();
   if(row)await startGame(row)}catch(e){if(!$("autherr"))showAuth();authError(e.message)}finally{entering=false}}
 function askNick(){authBox(`<p class="text-center">Оберіть ваш унікальний Нікнейм</p>${field("au_nick","text","Нікнейм гравця")}${btn("Почати гру","saveNick()",0,"w-full !py-2 !border-cyan-400 font-bold")}`)}
 async function saveNick(){const name=$("au_nick").value.trim();if(badNick(name))return authError(badNick(name));try{const row=await createProfile(name);if(row)await startGame(row)}catch(e){authError(e.message)}}
@@ -667,18 +665,18 @@ async function logout(){try{await cloudSave()}finally{await sb.auth.signOut();lo
 /* ---------- запуск і хмарне збереження ---------- */
 async function startGame(row){me=row.id;nick=row.empire_name;
  if(row.game_state&&row.game_state.items)S=row.game_state;else fresh();pvpInit();
- started=true;$("auth").style.display="none";
+ started=true;$("authModal").style.display="none";
  const awayFor=Math.max(0,Math.floor((Date.now()-(S.time||Date.now()))/1000));
  render();if(awayFor>60)comeBack(awayFor);else advance(awayFor);
  gameLoop();await loadSocial();subscribe();await poll();await cloudSave();
- setInterval(poll,1e4);setInterval(()=>{if(!document.hidden)cloudSave()},2e4);setInterval(loadPlayers,6e4)}
+ setInterval(sync,5e3);setInterval(()=>{if(!document.hidden)cloudSave()},2e4);setInterval(loadPlayers,6e4)}
 function save(){if(!started)return;S.time=hiddenAt||Date.now();dirty=true}
 let soon=0;
 function saveSoon(){if(!soon)soon=setTimeout(()=>{soon=0;cloudSave()},1500)}
 async function cloudSave(){if(!started||saving){dirty=true;return}saving=true;
  try{const{rows,changed}=await applyImpacts();dirty=false;const extra=document.hidden?{}:{last_seen:new Date().toISOString()};
   await q(sb.from("profiles").update({game_state:S,power:power(),pvp_glory:S.glory,is_premium:prem(),premium_until:S.premUntil?new Date(S.premUntil).toISOString():null,shield_until:S.myShield?new Date(S.myShield).toISOString():null,...extra}).eq("id",me));
-  if(rows.length)await q(sb.from("player_mail").update({is_read:true}).in("id",rows.map(m=>m.id)));if(changed)render()}
+  if(rows.length)await q(sb.from("player_mail").update({is_read:true}).in("id",rows.map(m=>m.id)));if(rows.length)inbox.forEach(m=>{if(rows.some(r=>r.id===m.id))m.is_read=true});if(changed)render();return true}
  catch(e){dirty=true;fail(e)}finally{saving=false}}
 async function loadPlayers(){try{players=await q(sb.from("profiles").select("id,empire_name,power,pvp_glory,last_seen,shield_until,is_premium"));top_()}catch(e){fail(e)}}
 async function loadSocial(){await loadPlayers();try{
@@ -690,9 +688,9 @@ function subscribe(){sb.channel("live")
 
 /* ---------- пошта ---------- */
 const bodyOf=m=>obj(m.body);
-function mailPush(m){if(inbox.some(x=>x.id===m.id))return;inbox.unshift(m);
+function mailPush(m){if(inbox.some(x=>x.id===m.id))return;inbox.unshift(m);inbox.sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
  if(m.receiver_id===me&&m.sender_id!==me){if(m.mail_type==="msg"){if(modalKind==="dm"+m.sender_id){markRead([m]);fillList(dialogHtml(m.sender_id))}else toast(`Нове повідомлення від ${m.sender_name}`)}
-  else if(m.mail_type==="raid_impact"||m.mail_type==="alarm")poll()}
+  else if(["raid_impact","alarm","crystal_grant"].includes(m.mail_type))poll()}
  pvpTop()}
 async function sendMail(to,type,title,body){const row=await q(sb.from("player_mail").insert({sender_id:me,sender_name:nick,receiver_id:to,mail_type:type,title,body:JSON.stringify(body)}).select().single());mailPush(row);return row}
 // лист самому собі (звіт експедиції)
@@ -700,9 +698,9 @@ function mail(cat,title,html,extra={}){if(me)sendMail(me,cat,title,{html,kind:ex
 const KIND={win:["border-emerald-500","bg-emerald-500/10","🏆"],loss:["border-rose-500","bg-rose-500/10","💥"],scan:["border-cyan-500","bg-cyan-500/10","📡"],warn:["border-amber-500","bg-amber-500/10","⚠️"],msg:["border-indigo-500","bg-indigo-500/10","✉️"],info:["border-slate-500","bg-slate-500/10","🛰️"]};
 function mailKind(m){const b=bodyOf(m);return m.mail_type==="battle"?(b.win?"win":"loss"):m.mail_type==="scan"?"scan":m.mail_type==="warn"?"warn":m.mail_type==="alarm"?"loss":KIND[b.kind]?b.kind:"info"}
 const catOf=m=>m.mail_type==="exp"?"exp":m.mail_type==="msg"?"msg":"battle";
-const letters=()=>inbox.filter(m=>m.receiver_id===me&&!["msg","raid_impact"].includes(m.mail_type));
+const letters=()=>inbox.filter(m=>m.receiver_id===me&&!["msg","raid_impact","crystal_grant"].includes(m.mail_type));
 const talk=id=>inbox.filter(m=>m.mail_type==="msg"&&(m.sender_id===id&&m.receiver_id===me||m.sender_id===me&&m.receiver_id===id));
-const unreadCount=()=>inbox.filter(m=>m.receiver_id===me&&!m.is_read&&m.mail_type!=="raid_impact").length;
+const unreadCount=()=>inbox.filter(m=>m.receiver_id===me&&!m.is_read&&!["raid_impact","crystal_grant"].includes(m.mail_type)).length;
 function markRead(list){const ids=list.filter(m=>m.receiver_id===me&&!m.is_read).map(m=>{m.is_read=true;return m.id});if(ids.length)q(sb.from("player_mail").update({is_read:true}).in("id",ids)).catch(fail);pvpTop()}
 function mailShell(body,footer=""){show(`<div role="dialog" aria-modal="true" class="panel max-w-3xl w-full h-[85vh] flex flex-col gap-2">${body}${footer}</div>`);$("modal").onclick=e=>{if(e.target===$("modal"))hide()}}
 function openMail(f){mailFilter=f||mailFilter;
@@ -716,8 +714,8 @@ function openLetter(id){const m=inbox.find(x=>String(x.id)===id);if(!m)return op
  mailShell(`${backBar(`deleteMail('${safe(id)}')`)}<div class="border-l-4 ${c} ${bg} rounded-r-lg p-2"><b class="text-slate-100">${ic} ${esc(m.title)}</b></div><div class="overflow-y-auto min-h-0 flex-1 text-sm space-y-2">${body}</div>`)}
 async function removeRows(rows){const ids=rows.map(m=>m.id);if(!ids.length)return;try{await q(sb.from("player_mail").delete().in("id",ids));inbox=inbox.filter(m=>!ids.includes(m.id))}catch(e){fail(e)}pvpTop()}
 async function deleteMail(id){await removeRows(inbox.filter(m=>String(m.id)===id));openMail()}
-function readAll(){markRead(inbox.filter(m=>m.mail_type!=="raid_impact"));openMail()}
-async function clearMail(){await removeRows(inbox.filter(m=>m.receiver_id===me&&m.mail_type!=="raid_impact"));openMail()}
+function readAll(){markRead(inbox.filter(m=>!["raid_impact","crystal_grant"].includes(m.mail_type)));openMail()}
+async function clearMail(){await removeRows(inbox.filter(m=>m.receiver_id===me&&!["raid_impact","crystal_grant"].includes(m.mail_type)));openMail()}
 const rowsHtml=(rows,empty)=>(rows||[]).map(x=>`<div class="flex justify-between gap-2" style="color:${R[rar(x[1])][1]}"><span>${esc(x[0])} ×${num0(x[2])}</span>${num0(x[3])?`<span class="text-rose-400">втрачено: ${num0(x[3])}</span>`:""}</div>`).join("")||`<p class="text-slate-500">${empty}</p>`;
 function scanHtml(d){const p=player(d.id),why=p?attackBlock(p):"Гравця не знайдено",box=(a,b)=>`<div class="rounded-lg border border-slate-700 bg-[#0b1120] p-3"><div class="text-xs text-slate-400">${a}</div>${b}</div>`;
  return`<h3 class="font-bold text-cyan-300">Ціль: ${esc(d.name)}</h3><div class="grid sm:grid-cols-2 gap-2">${box("Вільні кредити (з офлайн-доходом)",`<b class="text-lg">${fmt(num0(d.cred))}</b>`)}${box("Сила оборони",`<b class="text-lg">${fmt(num0(d.def))}</b>`)}${box("Оборонні споруди",rowsHtml(d.towers,"Немає"))}${box("Флот на базі",rowsHtml(d.ships,"Немає"))}</div><button type="button" onclick="attackFromMail('${safe(d.id)}')" ${why?"disabled":""} class="w-full rounded-lg py-3 font-bold border border-rose-400 bg-gradient-to-r from-rose-700 to-red-600 text-white disabled:opacity-40">⚔️ Атакувати цю ціль (${C.pvp.flight/60} хв)</button>${why?`<p class="text-center text-amber-300">${esc(why)}</p>`:""}`}
@@ -833,13 +831,18 @@ async function applyImpacts(){const rows=await q(sb.from("player_mail").select("
  let changed=false;for(const m of rows){const x=bodyOf(m),found=await q(sb.from("pvp_raids").select("*").eq("id",x.raid));const raid=found[0];
   if(raid&&raid.status==="resolved"&&(raid.attacker_id===me||raid.defender_id===me)&&applyImpact(x,raid))changed=true}
  return{rows,changed}}
+let syncing=false;
+// страховка на випадок, якщо Realtime не доставив подію
+async function sync(){if(!started||syncing)return;syncing=true;
+ try{const[chat,post]=await Promise.all([q(sb.from("global_chat").select("*").order("created_at",{ascending:false}).limit(50)),q(sb.from("player_mail").select("*").eq("receiver_id",me).order("created_at",{ascending:false}).limit(30))]);
+  chat.reverse().forEach(chatPush);post.reverse().forEach(mailPush);await poll()}catch(e){console.warn(e)}finally{syncing=false}}
 async function poll(){if(!started||polling)return;polling=true;
- try{const mineRows=await q(sb.from("pvp_raids").select("*").or(`attacker_id.eq.${me},defender_id.eq.${me}`).eq("status","flying"));
+ try{await claimGrants();const mineRows=await q(sb.from("pvp_raids").select("*").or(`attacker_id.eq.${me},defender_id.eq.${me}`).eq("status","flying"));
   const due=await q(sb.from("pvp_raids").select("*").eq("status","flying").lte("arrives_at",new Date(Date.now()).toISOString()).limit(10));
   for(const r of due)await resolveRaid(r).catch(fail);
   flying=mineRows.filter(r=>r.defender_id===me&&Date.parse(r.arrives_at)>Date.now());
-  for(const r of[...S.raids])if(!r.back&&r.arrives<=Date.now()){const f=await q(sb.from("pvp_raids").select("status").eq("id",r.id));if(f[0]?.status==="recalled")S.raids=S.raids.filter(x=>x!==r)}
-  await cloudSave();pvpTop()}catch(e){fail(e)}finally{polling=false}}
+  const had=S.raids.length,changed_=()=>S.raids.length!==had;for(const r of[...S.raids])if(!r.back&&r.arrives<=Date.now()){const f=await q(sb.from("pvp_raids").select("status").eq("id",r.id));if(f[0]?.status==="recalled")S.raids=S.raids.filter(x=>x!==r)}
+  if(changed_()||inbox.some(m=>m.mail_type==="raid_impact"&&m.receiver_id===me&&!m.is_read))await cloudSave();pvpTop()}catch(e){fail(e)}finally{polling=false}}
 function pvpTick(sec_){regen();let changed=false;
  for(const s of of("s"))if(s.rep>0){s.rep=Math.max(0,s.rep-sec_);if(!s.rep)changed=true}
  for(const r of [...S.raids]){if(r.back){r.left-=sec_;if(r.left<=0){S.raids=S.raids.filter(x=>x!==r);changed=true}}else{const before=r.left;r.left=(r.arrives-Date.now())/1000;if(before>0&&r.left<=0)setTimeout(poll,500)}}
@@ -847,7 +850,7 @@ function pvpTick(sec_){regen();let changed=false;
 function repairNow(u){const s=by(u);if(!s||!(s.rep>0)||S.crystals<C.pvp.repairCost)return;S.crystals-=C.pvp.repairCost;s.rep=0;done()}
 const badge0=n=>n?`<span class="rounded-full bg-rose-600 text-white text-xs font-bold px-1.5">${n}</span>`:"";
 function pvpTop(){if(!started)return;put("v_chat",badge0(chatUnread));put("v_dot",S.badges.rank?DOT:"");put("v_mail",badge0(unreadCount()));
- put("alarm",flying.map(r=>{const ships=(obj(r.fleet_snapshot).ships||[]).map(s=>({n:String(s.n),r:rar(s.r)}));return`<div role="alert" class="mt-2 flex flex-wrap items-center justify-center gap-3 rounded-lg border-2 border-rose-500 bg-rose-950 px-3 py-2 font-bold text-rose-200">УВАГА! Атакує ${esc(r.attacker_name)} — прибуття через <span id="a${safe(r.id)}" class="tabular-nums"></span>${hover(`🛸 Склад флоту: ${ships.length}`,sideRows(ships).map(x=>`${esc(x[0])} ×${x[2]}`),"cursor-help rounded border border-rose-300 px-2 text-sm")}<button type="button" class="btn" onclick="tab='exp';render()">🚀 В Експедиції (Сейв)</button></div>`}).join(""));
+ put("alarm",flying.map(r=>{const ships=(obj(r.fleet_snapshot).ships||[]).map(s=>({n:String(s.n),r:rar(s.r)}));return`<div role="alert" class="mt-2 flex flex-wrap items-center justify-center gap-3 rounded-lg border-2 border-rose-500 bg-rose-950 px-3 py-2 font-bold text-rose-200">УВАГА! Атакує ${esc(r.attacker_name)} — прибуття через <span id="a${safe(r.id)}" class="tabular-nums"></span>${hover(`🛸 Склад флоту: ${ships.length}`,sideRows(ships).map(x=>`${esc(x[0])} ×${x[2]}`),"cursor-help rounded border border-rose-300 px-2 text-sm")}<button type="button" class="btn" onclick="go('exp')">🚀 В Експедиції (Сейв)</button></div>`}).join(""));
  put("raidbar",S.raids.map(r=>`<div class="mt-1 flex items-center gap-2 rounded border border-amber-600 bg-[#0b1120] px-3 py-1 text-sm">⚔ ${r.back?"Флот повертається від":"Рейд на"} ${esc(r.name)}: <b id="r${safe(r.id)}" class="tabular-nums"></b>${r.back?"":btn("Відкликати флот",`recall('${safe(r.id)}')`,0,"sm ml-auto")}</div>`).join(""));pvpClock()}
 function pvpClock(){for(const r of flying){const e=$("a"+safe(r.id));if(e)e.textContent=mmss((Date.parse(r.arrives_at)-Date.now())/1000)}for(const r of S.raids){const e=$("r"+safe(r.id));if(e)e.textContent=mmss(r.left)}}
 
@@ -872,7 +875,7 @@ function forgeView(){const cats=[["all","Усі"],["s","Кораблі"],["g","�
  const cards=list.map(a=>{const i=a[0],n=a.length,col=R[i.r][1],N=Math.floor(n/3),lv=a.some(x=>x.l!==i.l);
   return`<div class="panel relative flex flex-col gap-1.5 p-3" style="border-left:3px solid ${col}"><span class="absolute top-2 right-2 bg-slate-800/90 border border-slate-600 text-slate-300 text-xs px-2 py-0.5 rounded">×${n}</span><div class="flex gap-3 pr-10">${ico(i)}<div class="min-w-0"><b class="block text-slate-100 leading-tight">${def(i).n}</b>${badge(i.r)} <span class="text-xs text-slate-400">${TYPE[i.c]}</span>${lv?'<span class="block text-xs text-slate-400">Різні рівні: спершу витрачаються найнижчі</span>':""}</div></div><div class="flex flex-wrap gap-2 mt-auto">${n>=3?`<button type="button" onclick="forge(${i.u})" class="flex-1 rounded-lg py-1.5 px-2 text-sm bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-amber-300 font-semibold">Переплавити 3 шт.</button>`:`<span class="text-xs text-slate-400">Ще потрібно: ${3-n}</span>`}${n>=6?btn(`Переплавити все (×${N})`,`forge(${i.u},true)`,0,"flex-1"):""}</div></div>`}).join("");
  return`<div class="panel mb-3 text-sm"><h2 class="font-bold text-slate-100">Три однакові предмети → один новий тієї ж категорії</h2><p>Та сама рідкість <b>65%</b> · вища <b class="text-emerald-400">25%</b> · нижча <b class="text-rose-400">10%</b></p><p>Епічні кораблі: та сама <b>85%</b> · капітальний корабель <b class="text-emerald-400">5%</b> · нижча <b class="text-rose-400">10%</b></p><p class="text-xs text-slate-400 mt-1">Встановлені предмети, активні планети та кораблі в експедиції не беруть участі.</p></div>
- <div class="flex flex-wrap items-center gap-2 mb-3">${cats.map(([k,n])=>btn(n,`fcat='${k}';render()`,0,fcat===k?"on":"")).join("")}<button type="button" role="switch" aria-checked="${fsmall}" onclick="fsmall=!fsmall;render()" class="btn sm ml-auto ${fsmall?"on":""}">${fsmall?"☑":"☐"} Показати також менше 3 шт.</button></div>
+ <div class="flex flex-wrap items-center gap-2 mb-3">${cats.map(([k,n])=>btn(n,`setFcat('${k}')`,0,fcat===k?"on":"")).join("")}<button type="button" role="switch" aria-checked="${fsmall}" onclick="toggleSmall()" class="btn sm ml-auto ${fsmall?"on":""}">${fsmall?"☑":"☐"} Показати також менше 3 шт.</button></div>
  <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${cards||'<p class="text-slate-400">Немає трьох однакових вільних предметів. Відкрийте ще контейнери.</p>'}</div>`}
 
 /* Експедиції */
@@ -956,7 +959,7 @@ function powerTip(){const sh=of("s"),ms=sh.filter(mass),fl=sh.filter(flag);
  const sum=()=>sh.reduce((a,s)=>a+shipPow(s),0)+active().reduce((a,x)=>a+buildPow(x),0),exact=sum(),bonus=exact-without(sum),t=exact-m-f-b-bonus;
  const line=(n,v,c)=>row(n,`${fmt(Math.round(v))} (${exact?(v/exact*100).toFixed(1):0}%)`,c);
  return`<b class="block mb-1">Розбивка Сили Імперії</b>${line("Масовий флот",m)}${line("Капітальні кораблі та обладнання",f)}${line("Будівлі активних планет",b)}${line("Бонуси технологій і лідерів",t,"text-teal-300")}${line("Моно-сети та моно-забудова",bonus,"text-emerald-300")}${row("Разом",fmt(power()),"border-t border-slate-700 mt-1 pt-1 font-bold")}`}
-function top_(){if(!topBuilt){topBuilt=true;$("top").innerHTML=`<div class="flex flex-wrap items-center gap-2">${plate("cr","Кредити","text-amber-400","tip_cr")}${plate("sc","Нано-деталі","text-teal-400","tip_sc")}${plate("cy","Зоряні кристали","text-purple-400","tip_cy")}${plate("pw","Сила Імперії","text-sky-400","tip_pw")}<button type="button" onclick="ladder()" class="${PLATE} text-left hover:border-amber-400 cursor-pointer">${svg(TOPI.cup,"text-amber-400")}<div><div class="text-xs text-slate-400 leading-tight">Місце в рейтингу</div><div id="v_cup" class="leading-tight"></div></div><span id="v_dot"></span></button><button type="button" onclick="openMail()" class="${PLATE} hover:border-sky-400" aria-label="Пошта">✉ Пошта <span id="v_mail"></span></button><button type="button" id="shopbtn" onclick="tab='shop';note='';render()"><span aria-hidden="true">👑</span> Преміум-магазин<span id="v_shop"></span></button><div id="tbtns" class="ml-auto flex flex-wrap gap-1"></div></div><div id="alarm"></div><div id="raidbar"></div>`}
+function top_(){if(!topBuilt){topBuilt=true;$("top").innerHTML=`<div class="flex flex-wrap items-center gap-2">${plate("cr","Кредити","text-amber-400","tip_cr")}${plate("sc","Нано-деталі","text-teal-400","tip_sc")}${plate("cy","Зоряні кристали","text-purple-400","tip_cy")}${plate("pw","Сила Імперії","text-sky-400","tip_pw")}<button type="button" onclick="ladder()" class="${PLATE} text-left hover:border-amber-400 cursor-pointer">${svg(TOPI.cup,"text-amber-400")}<div><div class="text-xs text-slate-400 leading-tight">Місце в рейтингу</div><div id="v_cup" class="leading-tight"></div></div><span id="v_dot"></span></button><button type="button" onclick="openMail()" class="${PLATE} hover:border-sky-400" aria-label="Пошта">✉ Пошта <span id="v_mail"></span></button><button type="button" id="shopbtn" onclick="go('shop')"><span aria-hidden="true">👑</span> Преміум-магазин<span id="v_shop"></span></button><div id="tbtns" class="ml-auto flex flex-wrap gap-1"></div></div><div id="alarm"></div><div id="raidbar"></div>`}
  put("v_cr",`<span class="text-amber-400 font-bold">${fmt(S.credits)}</span> <span class="text-xs text-green-400">+${(totalIncome()+subsidy()).toFixed(2)}/с</span>`);
  put("v_sc",`<span class="text-teal-400 font-bold">${fmt(S.scrap)}</span>`);
  put("v_cy",`<span class="text-purple-400 font-bold">${fmt(S.crystals)}</span>`);
@@ -964,9 +967,8 @@ function top_(){if(!topBuilt){topBuilt=true;$("top").innerHTML=`<div class="flex
  put("v_cup",`<b>${rank()} із ${Math.max(1,players.length)}</b>`);
  pvpTop();
  put("tip_cr",about("cr")+incomeTip()+offlineTip());put("tip_sc",about("sc"));put("tip_cy",about("cy"));put("tip_pw",powerTip());
- put("tbtns",[1,10,50].map(v=>btn("x"+v,`speed=${v};top_()`,0,speed===v?"on":"")).join("")+btn(resetArm?"Точно скинути?":"Скинути прогрес","reset()")+`<span class="self-center px-1 text-sm text-cyan-300">🛰️ ${esc(nick)}</span>`+btn("Вийти","logout()"))}
-function reset(){if(!resetArm){resetArm=1;setTimeout(()=>{resetArm=0},3000);return top_()}resetArm=0;sq=[];const nextId=S.id;fresh();pvpInit();S.id=nextId;done()}
-const chips=(label,field,list)=>`<div class="flex flex-wrap items-center gap-1 mb-2"><span class="text-xs text-slate-400 w-20">${label}</span>${list.map(([v,n])=>`<button type="button" data-v="${v}" onclick="F.${field}=this.dataset.v;render()" aria-pressed="${F[field]===v}" class="btn sm ${F[field]===v?"on":""}">${n}</button>`).join("")}</div>`;
+ put("tbtns",`<span class="self-center px-1 text-sm text-cyan-300">🛰️ ${esc(nick)}</span>`+(isAdmin()?btn("🛡️ Адмін","openAdmin()",0,"!border-amber-400 text-amber-300"):"")+btn("Вийти","logout()"))}
+const chips=(label,field,list)=>`<div class="flex flex-wrap items-center gap-1 mb-2"><span class="text-xs text-slate-400 w-20">${label}</span>${list.map(([v,n])=>`<button type="button" data-v="${v}" onclick="setF('${field}',this.dataset.v)" aria-pressed="${F[field]===v}" class="btn sm ${F[field]===v?"on":""}">${n}</button>`).join("")}</div>`;
 // позначка чипів однієї рідкості; підказка прив'язана до рядка позначок, тому не виходить за край картки
 const chipMark=(d,n,r)=>`<span class="group cursor-help" tabindex="0" style="color:${R[r][1]}">${["C","U","R","E","L","M","Rl"][r]}:${n}<span role="tooltip" class="hidden group-hover:block group-focus:block absolute left-0 bottom-full mb-1 z-50 whitespace-nowrap rounded border bg-[#0b1120] p-2 text-xs shadow-xl" style="border-color:${R[r][1]}">${R[r][0]} чип: ${n} шт. (${d.e==="upcost"||d.e==="expSpeed"?"−":"+"}${pct2(n*C.chipBonus[r])})</span></span>`;
 /* інвентар */
@@ -990,8 +992,8 @@ function invView(){const all=of(sub),shown=all.filter(i=>(F.r===""||i.r===+F.r)&
  const stacks=Object.values(shown.reduce((g,i)=>{const k=placeOf(i)||i.c==="l"?"u"+i.u:i.t+"-"+i.r+"-"+i.l;(g[k]=g[k]||[]).push(i);return g},{}));
  const sorts={r:(a,b)=>b.r-a.r||invValue(b)-invValue(a),n:(a,b)=>def(a).n.localeCompare(def(b).n,"uk"),k:(a,b)=>invKind(a).localeCompare(invKind(b),"uk")||b.r-a.r,v:(a,b)=>invValue(b)-invValue(a)};
  stacks.sort((a,b)=>sorts[F.sort](a[0],b[0]));
- return`<div class="flex flex-wrap gap-2 mb-3">${Object.entries(INV).map(([k,n])=>btn(`${n} (${of(k).length})`,`sub='${k}';F.k='';render()`,0,sub===k?"on":"")).join("")}</div>
- <div class="bg-[#151f32] border border-slate-700/80 rounded-lg p-2.5 mb-4">${chips("Рідкість","r",[["","Усі"],...R.map((r,i)=>[String(i),r[0]])])}${chips(sub==="g"?"Тип":"Профіль","k",[["","Усі"],...[...new Set(all.map(invKind))].map(k=>[k,k])])}${chips("Сортування","sort",[["r","Рідкість"],["k","Тип"],["n","Назва"],["v",sub==="g"?"Сила":sub==="b"?"Дохід":"Слоти"]])}<button type="button" role="switch" aria-checked="${!!F.free}" onclick="F.free=!F.free;render()" class="btn sm ${F.free?"on":""}">${F.free?"☑":"☐"} Тільки вільні</button></div>
+ return`<div class="flex flex-wrap gap-2 mb-3">${Object.entries(INV).map(([k,n])=>btn(`${n} (${of(k).length})`,`setSub('${k}')`,0,sub===k?"on":"")).join("")}</div>
+ <div class="bg-[#151f32] border border-slate-700/80 rounded-lg p-2.5 mb-4">${chips("Рідкість","r",[["","Усі"],...R.map((r,i)=>[String(i),r[0]])])}${chips(sub==="g"?"Тип":"Профіль","k",[["","Усі"],...[...new Set(all.map(invKind))].map(k=>[k,k])])}${chips("Сортування","sort",[["r","Рідкість"],["k","Тип"],["n","Назва"],["v",sub==="g"?"Сила":sub==="b"?"Дохід":"Слоти"]])}<button type="button" role="switch" aria-checked="${!!F.free}" onclick="toggleFree()" class="btn sm ${F.free?"on":""}">${F.free?"☑":"☐"} Тільки вільні</button></div>
  <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">${stacks.map(invCard).join("")||'<p class="text-slate-400">Нічого не знайдено. Змініть фільтри або відкрийте контейнер.</p>'}</div>`}
 /* офлайн-резерв */
 const hm=s=>`${Math.floor(s/3600)} год ${String(Math.floor(s%3600/60)).padStart(2,"0")} хв`;
@@ -1034,7 +1036,6 @@ function openLeader(host){const ship=by(host).c==="s";
 /* преміум і кристали */
 function premLeft(){const s=Math.max(0,(S.premUntil-Date.now())/1000);return s?`${Math.floor(s/86400)} д ${Math.floor(s%86400/3600)} год ${Math.floor(s%3600/60)} хв`:"не активний"}
 function buyPrem(i){const[days,cost]=C.premium.plans[i];if(S.crystals<cost)return;S.crystals-=cost;S.premUntil=Math.max(Date.now(),S.premUntil)+days*86400e3;done()}
-function addCrystals(n){S.crystals+=n;done()}
 function buyReserve(){if(S.crystals<C.cost.reserve||S.offlineReserve>=maxReserve())return;S.crystals-=C.cost.reserve;S.offlineReserve=maxReserve();S.activePlaySec=0;done()}
 function chestDrop(){const r=roll(C.chest.odds);if(Math.random()<C.chest.leaderChance)return makeLeader(r,Math.random()<.5);
  const c=rnd(["p","b","s","g","t"]);return c==="t"?grantTech(r,true):add(c,pickT(c,r),r)}
@@ -1045,12 +1046,46 @@ function shopView(){const p=C.premium,card="panel border-purple-500/50";
  const perks=[`+${p.income*100}% пасивного доходу всіх планет`,`+${p.planets} до ліміту активних планет`,`${p.expeditions} експедиції одночасно`,`+${fmt(p.fleet)} до ліміту сили ескадри`,`Офлайн-резерв ${p.reserve/3600} год`,`+${p.scrap*100}% нано-деталей при продажі`,"Бейдж 👑 PREM у рейтингу"];
  return`<div class="grid gap-3 md:grid-cols-2"><section class="panel border-amber-500/60" style="background:linear-gradient(180deg,rgba(245,158,11,.12),#151f32)"><h2 class="text-xl font-bold text-amber-300">👑 Преміум-статус</h2><p class="mb-1">Залишилось: <b id="premtime">${premLeft()}</b></p><ul class="list-disc pl-5 text-sm mb-2">${perks.map(x=>`<li>${x}</li>`).join("")}</ul><div class="flex gap-2">${p.plans.map(([d,c],i)=>btn(`${d} днів (${c} 💎)`,`buyPrem(${i})`,S.crystals<c,"flex-1 !border-amber-500")).join("")}</div></section>
  <section class="${card}" style="background:linear-gradient(180deg,rgba(168,85,247,.14),#151f32)"><h2 class="text-xl font-bold text-purple-300">Скриня Предтеч</h2><p class="text-sm mb-2">${100-C.chest.leaderChance*100}% — предмет будь-якої категорії, ${C.chest.leaderChance*100}% — Лідер (Губернатор або Адмірал порівну). Рідкість: Epic 55%, Legendary 30%, Mythic 12%, Relic 3%.</p><div class="relative w-28 h-28 mx-auto my-2 grid place-items-center"><svg width="72" height="72" viewBox="0 0 32 32" fill="none" stroke="#c084fc" stroke-width="1.3"><path d="M4 14c0-5 4-8 12-8s12 3 12 8v13H4zM4 16h24M13 14h6v6h-6z"/></svg><img src="${C.chest.image}" alt="Скриня Предтеч" class="absolute inset-0 w-28 h-28 object-contain mix-blend-lighten" onload="this.previousElementSibling.style.display='none'" onerror="this.remove()"></div><div class="grid grid-cols-2 gap-2">${btn(`Відкрити (${C.chest.price} 💎)`,"openChest(1)",S.crystals<C.chest.price,"!py-3 !border-purple-500 font-bold")}${btn(`Відкрити ×10 (${C.chest.ten} 💎)`,"openChest(10)",S.crystals<C.chest.ten,"!py-3 !border-purple-500 font-bold")}</div>${freeBtn("chest")}</section></div>
- <h2 class="font-bold mt-4 mb-2">Банк Зоряних Кристалів (тестовий режим)</h2><div class="grid grid-cols-3 gap-2">${C.crystalBank.map(n=>`<button type="button" class="${card} text-center hover:bg-slate-800" onclick="addCrystals(${n})"><b class="block text-xl text-purple-300">+${fmt(n)}</b><span class="text-xs">Кристалів</span></button>`).join("")}</div>`}
+ ${donateSection()}<section class="panel border-purple-500/40 mt-4"><h2 class="font-bold text-purple-300 mb-1">Як здобути Зоряні Кристали</h2><ul class="list-disc pl-5 text-sm space-y-1"><li>Успішна експедиція в Аномалію з ескадрою силою від ${fmt(C.anomalyCrystals.minPower)}: рідкісна знахідка ${C.anomalyCrystals.min}–${C.anomalyCrystals.max} Кристалів (шанс ${C.anomalyCrystals.chance*100}%, з РЕБ трохи вищий).</li><li class="text-slate-400">Нагороди за рейтингові сезони: ще не запущені, з’являться пізніше.</li></ul></section>`}
 const DOT='<span class="inline-block w-2 h-2 ml-1.5 align-middle rounded-full bg-rose-500 animate-pulse" role="img" aria-label="нове"></span>';
 const forgeKeys=()=>forgeStacks().filter(a=>a.length>=3).map(a=>a[0].c+"-"+a[0].t+"-"+a[0].r);
 // відвідування вкладки гасить її точку; у Кузні запам’ятовуються вже побачені трійки
 function visit(k){delete S.badges[k];const keys=forgeKeys();S.forgeSeen=k==="forge"?keys:S.forgeSeen.filter(x=>keys.includes(x))}
 const hasDot=k=>k!==tab&&(!!S.badges[k]||k==="forge"&&forgeKeys().some(x=>!S.forgeSeen.includes(x)));
+/* поповнення через Donatello та адмін-панель */
+let donateUah=100,granting=false;
+const isAdmin=()=>nick.toLowerCase()===ADMIN_NICK;
+const crystalsFor=uah=>Math.max(0,Math.min(1e6,Math.floor((Number(uah)||0)*UAH_RATE)));
+function setDonate(v){donateUah=v;const el=$("donate_out");if(el)el.textContent=`Ви отримаєте: ${fmt(crystalsFor(v))} 💎`}
+function pickDonate(v){const el=$("donate_in");if(el)el.value=v;setDonate(v)}
+async function copyNick(){try{await navigator.clipboard.writeText(nick);toast("Нікнейм скопійовано")}catch(e){toast("Не вдалося скопіювати: виділіть нік і скопіюйте вручну")}}
+function donateSection(){return`<section class="panel mt-4 border-amber-400/60 space-y-3 shadow-lg shadow-purple-500/20" style="background:linear-gradient(135deg,rgba(245,158,11,.14),rgba(139,92,246,.18),#0d1424)"><h2 class="text-xl font-bold text-amber-300">Поповнення Зоряних Кристалів (Donatello)</h2><p class="text-sm text-slate-300">Курс: 1 грн = ${UAH_RATE} 💎</p>
+ <div class="flex flex-wrap items-center gap-2"><label class="text-sm">Сума, грн <input id="donate_in" type="number" min="1" step="1" value="${esc(donateUah)}" oninput="setDonate(this.value)" class="ml-1 w-28 rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2"></label>${[50,100,250,500].map(v=>btn(v+" грн",`pickDonate(${v})`)).join("")}</div>
+ <p id="donate_out" class="text-3xl font-bold text-purple-300">Ви отримаєте: ${fmt(crystalsFor(donateUah))} 💎</p>
+ <div class="flex flex-wrap items-center gap-3 rounded-lg border border-cyan-500/50 bg-[#0b1120] p-3"><div class="flex-1"><div class="text-xs text-slate-400">Ваш нікнейм</div><b class="text-lg text-cyan-300 select-all">${esc(nick)}</b></div>${btn("📋 Скопіювати нік","copyNick()")}</div>
+ <ol class="list-decimal pl-5 text-sm space-y-1"><li>Скопіюйте свій точний нікнейм.</li><li>Натисніть кнопку нижче, перейдіть на сторінку донатів і вкажіть нікнейм у полі <b>«Ім’я»</b> або в <b>тексті повідомлення</b>.</li><li>Адміністратор зарахує Зоряні Кристали на ваш рахунок одразу після підтвердження платежу.</li></ol>
+ <a href="${DONATE_URL}" target="_blank" rel="noopener noreferrer" class="block text-center rounded-lg py-3 text-lg font-bold bg-gradient-to-r from-amber-500 to-purple-500 text-slate-950 shadow-lg shadow-amber-500/30">💎 Перейти до оплати (Donatello)</a></section>`}
+async function openAdmin(){if(!isAdmin())return;await loadPlayers();
+ const box="w-full mt-1 rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2 text-slate-100";
+ show(`<div role="dialog" aria-modal="true" class="panel max-w-md w-full space-y-3"><div class="flex justify-between"><h2 class="font-bold text-lg">Адмін-панель: Нарахування Кристалів</h2>${btn("✕","hide()")}</div>
+ <label class="block text-sm">Гравець<select id="adm_to" class="${box}">${[...players].sort((a,b)=>String(a.empire_name).localeCompare(String(b.empire_name))).map(p=>`<option value="${safe(p.id)}">${esc(p.empire_name)} · сила ${fmt(num0(p.power))}</option>`).join("")}</select></label>
+ <label class="block text-sm">Сума в гривнях (× ${UAH_RATE})<input id="adm_uah" type="number" min="1" oninput="adminUah(this.value)" class="${box}"></label>
+ <label class="block text-sm">Або кількість Кристалів<input id="adm_cr" type="number" min="1" oninput="adminCr()" class="${box}"></label>
+ ${btn("💎 Нарахувати гравцю","adminGrant()",0,"w-full !py-2 !border-amber-400 font-bold")}<p id="adm_msg" role="status" class="text-sm text-center text-emerald-300"></p></div>`)}
+function adminUah(v){$("adm_cr").value=crystalsFor(v)||""}
+function adminCr(){$("adm_uah").value=""}
+async function adminGrant(){if(!isAdmin()||granting)return;const to=$("adm_to").value,n=Math.floor(Number($("adm_cr").value)),msg=t=>{const el=$("adm_msg");if(el)el.textContent=t};
+ if(!to||!(n>0&&n<=1e6))return msg("Вкажіть кількість від 1 до 1 000 000.");granting=true;
+ try{await sendMail(to,"crystal_grant",`Поповнення Зоряних Кристалів: +${n} 💎`,{crystals:n,text:`Адміністратор зарахував +${n} Зоряних Кристалів на ваш рахунок!`});$("adm_cr").value=$("adm_uah").value="";msg(`Відправлено +${n} 💎 гравцю ${nameOf(to)}.`)}
+ catch(e){msg("Не вдалося відправити: "+(e.message||e))}finally{granting=false}}
+// зараховує лише листи від адміністратора; S.grants не дає нарахувати той самий лист двічі
+async function claimGrants(){const rows=await q(sb.from("player_mail").select("*").eq("receiver_id",me).eq("mail_type","crystal_grant").eq("is_read",false));if(!rows.length)return;
+ const ok=[];let added=0;for(const m of rows){const from=await q(sb.from("profiles").select("empire_name").eq("id",m.sender_id));if(String(from[0]?.empire_name||"").toLowerCase()!==ADMIN_NICK)continue;ok.push(m);
+  if(!(S.grants||[]).includes(m.id)){const n=Math.min(1e6,Math.max(0,Math.floor(num0(bodyOf(m).crystals))));S.crystals+=n;added+=n;S.grants=[...(S.grants||[]),m.id].slice(-200)}}
+ if(added){toast(`💎 Отримано +${added} Зоряних Кристалів!`);save();render()}
+ if(!ok.length||!await cloudSave())return; // позначаємо лише після успішного запису, інакше спробуємо ще раз
+ const ids=ok.map(m=>m.id);await q(sb.from("player_mail").update({mail_type:"info",is_read:true}).in("id",ids));
+ inbox.forEach(m=>{if(ids.includes(m.id)){m.mail_type="info";m.is_read=true}});pvpTop()}
 const VIEWS={
  shop:()=>shopView(),
  box:()=>`<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${Object.entries(BOX).map(([k,[n,cs]])=>`<div class="panel"><div class="flex justify-between items-start gap-2"><h2 class="font-bold text-lg">${n}</h2>${tip((k==="sci"?`<b class="block">Epic: ${C.limitShare*100}% — «Командний штаб флоту», Legendary: ${C.limitShare*100}% — «Колоніальна адміністрація». Relic (лише покращений): ${C.critShare*100}% — «Квантове стиснення».</b>`:"")+(k==="col"?`<b class="block">Планета ${C.colPlanetChance*100}%, будівля ${100-C.colPlanetChance*100}%</b>`:"")+Object.values(C.crates).map(x=>`<b class="block mt-1">${x.name}</b>`+(k==="yard"?x.shipOdds:k==="sci"&&x.sciOdds||x.odds).map((o,r)=>`<span class="flex justify-between" style="color:${R[r][1]}"><span>${R[r][0]}</span><span>${o}%</span></span>`).join("")).join(""))}</div><p class="text-sm mb-2">${cs.map(c=>CAT[c]).join(" і ")}</p><div class="grid grid-cols-2 gap-3">${Object.keys(C.crates).map(q=>crateCard(k,q)).join("")}</div></div>`).join("")}</div>`,
@@ -1077,20 +1112,20 @@ const VIEWS={
   const hold=`<div class="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-gradient-to-r from-amber-950/40 to-[#0d1424] px-4 py-2"><span class="text-2xl" aria-hidden="true">📦</span><div class="flex-1 min-w-[200px]"><b class="text-amber-200">Трофейний трюм (Контейнери уламків: ${S.expCrates} шт.)</b><p class="text-xs text-slate-400">${["Common","Uncommon","Rare","Epic"].map((n,r)=>`<span style="color:${R[r][1]}">${n} ${C.capsule.odds[r]}%</span>`).join(" · ")}</p></div>${btn("Відкрити 1","openCrate(1)",!S.expCrates,"!border-amber-400 text-amber-200 font-semibold")}${btn("Відкрити ×10","openCrate(10)",S.expCrates<10,"!border-amber-400 text-amber-200 font-semibold")}</div>`;
   if(S.exps.length>=maxExps())return head+hold+running+log;
   const cards=C.sectors.map((t,i)=>{const dp=S.depth[i],cur=depthSel[i];
-   return`<div class="rounded-xl border-2 p-3 ${sec===i?`border-${t.color}-500`:"border-slate-700"}" style="${glow(i,sec===i?.28:.14)}"><div class="flex justify-between gap-2"><button type="button" class="text-left flex-1" onclick="sec=${i};render()" aria-pressed="${sec===i}"><b class="text-xl text-${t.color}-400">${t.name}</b><span class="block text-xs text-slate-400">${money(t.reward*depthMult(cur))} кр./хв · рекоменд. сила ${fmt(recPower(i,cur))}</span></button>${tip(odds(i,ships,cur).map((c,k)=>row(names[k],+c.toFixed(1)+"%")).join("")+`<b class="block mt-1">Трофеї при успіху (${dur} хв)</b>`+loot(i)+row("Контейнер уламків (за спробу)",+(crateChance(i,cur,dur)*100).toFixed(1)+"%")+row(`Спроб у вашої ескадри (${dur} хв)`,crateRolls(pw,dur))+`<span class="block mt-1 text-amber-200">Кожна ${fmt(C.crateRolls.power)} сили ескадри дає +1 шанс знайти Контейнер уламків (до ${C.crateRolls.max} спроб). Вильоти на 1 і 5 хв мають пропорційно менше спроб.</span>`)}</div>
+   return`<div class="rounded-xl border-2 p-3 ${sec===i?`border-${t.color}-500`:"border-slate-700"}" style="${glow(i,sec===i?.28:.14)}"><div class="flex justify-between gap-2"><button type="button" class="text-left flex-1" onclick="setSector(${i})" aria-pressed="${sec===i}"><b class="text-xl text-${t.color}-400">${t.name}</b><span class="block text-xs text-slate-400">${money(t.reward*depthMult(cur))} кр./хв · рекоменд. сила ${fmt(recPower(i,cur))}</span></button>${tip(odds(i,ships,cur).map((c,k)=>row(names[k],+c.toFixed(1)+"%")).join("")+`<b class="block mt-1">Трофеї при успіху (${dur} хв)</b>`+loot(i)+row("Контейнер уламків (за спробу)",+(crateChance(i,cur,dur)*100).toFixed(1)+"%")+row(`Спроб у вашої ескадри (${dur} хв)`,crateRolls(pw,dur))+`<span class="block mt-1 text-amber-200">Кожна ${fmt(C.crateRolls.power)} сили ескадри дає +1 шанс знайти Контейнер уламків (до ${C.crateRolls.max} спроб). Вильоти на 1 і 5 хв мають пропорційно менше спроб.</span>`)}</div>
     <div class="flex flex-wrap gap-1 my-2">${t.badges.split(" • ").concat("Уламки").map(b=>`<span class="rounded-md border border-${t.color}-500/50 bg-[#0b1120] px-2 py-0.5 text-sm font-semibold">${b}</span>`).join("")}</div>
-    <div class="flex flex-wrap items-center gap-1">${[1,2,3,4,5].map(x=>btn(DEPTH[x],`depthSel[${i}]=${x};sec=${i};render()`,x>dp.max,cur===x?"sm on":"sm")).join("")}<span class="text-xs text-slate-400 ml-1">${dp.max<C.depth.max?`до глибини ${DEPTH[dp.max+1]}: ${dp.wins}/${C.depth.wins}`:"усі глибини відкриті"}</span></div>${hint[i]?`<p class="text-xs text-slate-400 mt-2">${hint[i]}</p>`:""}</div>`}).join("");
+    <div class="flex flex-wrap items-center gap-1">${[1,2,3,4,5].map(x=>btn(DEPTH[x],`setDepth(${i},${x})`,x>dp.max,cur===x?"sm on":"sm")).join("")}<span class="text-xs text-slate-400 ml-1">${dp.max<C.depth.max?`до глибини ${DEPTH[dp.max+1]}: ${dp.wins}/${C.depth.wins}`:"усі глибини відкриті"}</span></div>${hint[i]?`<p class="text-xs text-slate-400 mt-2">${hint[i]}</p>`:""}</div>`}).join("");
   const fl=of("s").filter(s=>flag(s)&&!busy(s)),o=odds(sec,ships,d);
-  return head+hold+running+`<h2 class="font-bold mb-1">1. Сектор і тривалість</h2><div class="grid gap-3 md:grid-cols-3">${cards}</div><div class="flex flex-wrap gap-1 my-3">${C.times.map(t=>btn(t+" хв",`dur=${t};render()`,0,dur===t?"on":"")).join("")}${tech("expSpeed")?`<span class="self-center text-xs text-teal-300">фактичний час: ${mmss(dur*60*(1-tech("expSpeed")))}</span>`:""}</div>
+  return head+hold+running+`<h2 class="font-bold mb-1">1. Сектор і тривалість</h2><div class="grid gap-3 md:grid-cols-3">${cards}</div><div class="flex flex-wrap gap-1 my-3">${C.times.map(t=>btn(t+" хв",`setDur(${t})`,0,dur===t?"on":"")).join("")}${tech("expSpeed")?`<span class="self-center text-xs text-teal-300">фактичний час: ${mmss(dur*60*(1-tech("expSpeed")))}</span>`:""}</div>
    <div class="grid gap-2 sm:grid-cols-3 my-3">${stat("Сила ескадри",`<span class="text-sky-400">${fmt(pw)}</span>`,rec?`рекомендовано ${fmt(rec)}`:"")}${stat("Очікувана нагорода",`<span class="text-amber-400">${money(base+nav)} кр.</span>`,nav>0?`з них +${money(nav)} від навігації`:"при повному успіху")}${stat("Шанс успіху",`<span class="text-emerald-400">${+o[0].toFixed(1)}%</span>`,tactic(sec,ships)?"тактичний бонус активний":"")}</div>
    ${ships.length&&pw<rec?'<p class="text-sm text-amber-400 mb-2">Сила нижча за рекомендовану: ризик засідки та катастрофи підвищений.</p>':""}
-   <label class="flex items-center gap-2 text-sm mb-2 cursor-pointer"><input type="checkbox" ${insure?"checked":""} ${S.crystals<C.cost.insurance||!sq.some(u=>flag(by(u)))?"disabled":""} onchange="insure=this.checked">Аварійна телепортація (${C.cost.insurance} Кристалів): рятує капітальні кораблі з модулями</label>
-   <div class="flex gap-2">${btn("Очистити","sq=[];render()",!sq.length)}${btn("Відправити експедицію","launch()",!sq.length,"flex-1 !text-base !py-2 !border-cyan-400 !bg-cyan-500/20 text-cyan-200 font-bold")}</div>
+   <label class="flex items-center gap-2 text-sm mb-2 cursor-pointer"><input type="checkbox" ${insure?"checked":""} ${S.crystals<C.cost.insurance||!sq.some(u=>flag(by(u)))?"disabled":""} onchange="setInsure(this.checked)">Аварійна телепортація (${C.cost.insurance} Кристалів): рятує капітальні кораблі з модулями</label>
+   <div class="flex gap-2">${btn("Очистити","clearSquad()",!sq.length)}${btn("Відправити експедицію","launch()",!sq.length,"flex-1 !text-base !py-2 !border-cyan-400 !bg-cyan-500/20 text-cyan-200 font-bold")}</div>
    <div class="flex flex-wrap items-center gap-2 mt-4 mb-1"><h2 class="font-bold">2. Ескадра: сила <span class="text-sky-400">${fmt(pw)}</span> / ${fmt(fleetLimit())} <span class="text-sm font-normal text-slate-400">(кораблів: ${sq.length})</span></h2>${btn("Авто-підбір (Макс)","autoPick()",!of("s").some(s=>!busy(s)),"ml-auto !border-cyan-500 !bg-cyan-500/10 text-cyan-300")}</div>
    <div class="h-2 rounded-full bg-[#0b1120] border border-slate-700 overflow-hidden mb-2"><div class="h-full bg-sky-500" style="width:${Math.min(100,pw/fleetLimit()*100)}%"></div></div>
    <div class="flex flex-wrap gap-2 mb-2">${fl.map(x=>btn(`${sq.includes(x.u)?"✓ ":""}${def(x).n}, сила ${fmt(shipPow(x))}`,`squad(${x.u})`,!sq.includes(x.u)&&!fits(x.u),sq.includes(x.u)?"on":"")).join("")||"<p class='text-sm text-slate-400'>Вільних капітальних кораблів немає.</p>"}</div>${massTable()}${log}`},
  fleet:()=>{const fl=of("s").filter(flag).sort((a,b)=>b.r-a.r||shipPow(b)-shipPow(a));
-  const tabs=`<div class="flex flex-wrap gap-2 mb-3">${[["all",`Загальний огляд (${of("s").length})`],["cap",`Капітальні кораблі (${fl.length})`]].map(([k,n])=>btn(n,`ft='${k}';render()`,0,ft===k?"on":"")).join("")}</div>`;
+  const tabs=`<div class="flex flex-wrap gap-2 mb-3">${[["all",`Загальний огляд (${of("s").length})`],["cap",`Капітальні кораблі (${fl.length})`]].map(([k,n])=>btn(n,`setFt('${k}')`,0,ft===k?"on":"")).join("")}</div>`;
   if(ft==="all")return tabs+fleetTable();
   return tabs+(fl.length?capDock(fl):'<p class="panel">У вас поки немає Капітальних кораблів. Їх можна отримати у Верфі (рідкість Легендарний та вище) або в Аномалії.</p>')},
  inv:()=>invView(),
@@ -1116,7 +1151,7 @@ const NAV_BG={box:"background-image:linear-gradient(45deg,currentColor 1px,trans
 // «Зведення командування»: праворуч від меню на широких екранах
 function commandPanel(){const line=(a,b,c="")=>`<span class="flex justify-between gap-4"><span class="text-slate-400">${a}</span><b class="${c}">${b}</b></span>`;
  return`<aside class="panel hidden lg:flex items-center gap-4 w-[380px] shrink-0" aria-label="Зведення командування"><div class="flex-1 text-sm"><div class="text-xs uppercase tracking-widest text-slate-500 mb-1">Зведення командування</div>${line("Експедиції",`${S.exps.length}/${maxExps()}`,S.exps.length?"text-cyan-300":"text-slate-200")}${line("Статус",prem()?"👑 Преміум активний":"Базовий доступ",prem()?"text-amber-300":"text-slate-200")}</div><button type="button" onclick="ladder()" class="rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 text-sm font-semibold px-3 py-2 whitespace-nowrap">⚔️ PvP-Рейтинг</button></aside>`}
-function navRows(){const tabBtn=(k,label,cls,size)=>`<button type="button" onclick="tab='${k}';note='';render()" ${tab===k?'aria-current="page"':""} class="relative overflow-hidden inline-flex items-center justify-center rounded-lg border ${cls}">${NAV_BG[k]?`<span class="absolute inset-0 opacity-15 pointer-events-none" style="${NAV_BG[k]}" aria-hidden="true"></span>`:""}<span class="relative inline-flex items-center gap-1.5">${navIcon(k,size)}<span>${label}</span>${hasDot(k)?DOT:""}</span></button>`;
+function navRows(){const tabBtn=(k,label,cls,size)=>`<button type="button" onclick="go('${k}')" ${tab===k?'aria-current="page"':""} class="relative overflow-hidden inline-flex items-center justify-center rounded-lg border ${cls}">${NAV_BG[k]?`<span class="absolute inset-0 opacity-15 pointer-events-none" style="${NAV_BG[k]}" aria-hidden="true"></span>`:""}<span class="relative inline-flex items-center gap-1.5">${navIcon(k,size)}<span>${label}</span>${hasDot(k)?DOT:""}</span></button>`;
  return`<div class="flex flex-col gap-2 flex-1 min-w-0"><div class="flex flex-wrap gap-2 w-full">${Object.entries(MAIN_TABS).map(([k,[label,idle,on]])=>tabBtn(k,label,`px-5 py-2 min-w-[165px] text-sm font-semibold ${tab===k?on:idle}`,18)).join("")}</div><div class="flex flex-wrap gap-2 w-full">${Object.entries(SIDE_TABS).map(([k,label])=>tabBtn(k,label,`px-3 py-1 text-sm ${tab===k?"bg-slate-800 border-slate-500 text-white":"bg-slate-900/80 border-slate-700/80 text-slate-300 hover:bg-slate-800"}`,14)).join("")}</div></div>${commandPanel()}`}
 function render(){tidy();visit(tab);S.offlineReserve=Math.min(S.offlineReserve,maxReserve());of("p").filter(p=>p.on).slice(planetLimit()).forEach(p=>p.on=0);sq=sq.filter(u=>by(u)&&!busy(by(u)));while(sqPow()>fleetLimit())sq.pop();top_();
  $("nav").innerHTML=navRows();
@@ -1142,8 +1177,25 @@ setInterval(()=>{const now=Date.now();if(hiddenAt)return;const gap=(now-last)/10
  if(wasPrem!==prem()){wasPrem=prem();render()}
  if(++n%4===0){top_();save();document.querySelectorAll("[data-cost]").forEach(b=>b.disabled=S.credits<+b.dataset.cost);const bl=$("bal");if(bl)bl.textContent=fmt(S.credits)}},250);
  document.addEventListener("visibilitychange",()=>{visibility();if(document.hidden)cloudSave();else poll()});}
+/* ---------- обробники кнопок: єдине, що видно ззовні ---------- */
+const TABS=["box","col","fleet","exp","sci","inv","forge","shop"];
+const UI={
+ go(k){if(!TABS.includes(k))return;tab=k;note="";render()},
+ setSub(k){sub=k;F.k="";render()},setFt(k){ft=k;render()},setFcat(k){fcat=k;render()},
+ setF(field,v){if(!["r","k","sort"].includes(field))return;F[field]=v;render()},
+ toggleFree(){F.free=!F.free;render()},toggleSmall(){fsmall=!fsmall;render()},toggleAll(){showAll=!showAll;render()},
+ setInsure(v){insure=!!v},clearSquad(){sq=[];render()},
+ setSector(i){if(![0,1,2].includes(i))return;sec=i;render()},
+ setDur(t){if(!C.times.includes(t))return;dur=t;render()},
+ setDepth(i,d){if(![0,1,2].includes(i)||!Number.isInteger(d)||d<1||d>S.depth[i].max)return;depthSel[i]=d;sec=i;render()},
+ openChest(n){openChest(n===10?10:1)},openCrate(n){openCrate(n===10?10:1)},
+ tenSell(n){if(ten[n])tenSellList([ten[n]])}
+};
+Object.assign(window,{setDonate,pickDonate,copyNick,openAdmin,adminUah,adminCr,adminGrant,attackFromMail,autoBuild,autoEquip,autoPick,buyPrem,buyReserve,choose,clearMail,deleteMail,detach,attach,expand,forge,googleAuth,hide,ladder,launch,launchRaid,logout,nextReport,openBox,openBuild,openChat,openDialog,openFree,openLeader,openLetter,openMail,openModule,openTen,pickRecipient,playerCard,raidAdd,raidAll,raidSetup,raidToggle,readAll,recall,repairNow,reroll,rush,saveNick,scan,selectCap,sell,sellIds,sellStack,send,sendChat,sendMsg,squad,stripAll,stripPlanet,toggle,upgrade},UI);
 showAuth();
 sb.auth.onAuthStateChange((event,session)=>{if(session?.user&&!started)setTimeout(()=>enter(session.user),0)});
+
+})();
 </script>
 </body>
 </html>
