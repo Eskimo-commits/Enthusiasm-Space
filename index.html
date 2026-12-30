@@ -1234,26 +1234,23 @@ const DIC={
 "Як здобути Зоряні Кристали":"Как добыть Звездные Кристаллы","Губернатор":"Губернатор","Адмірал":"Адмирал"
 };
 const REV=Object.fromEntries(Object.entries(DIC).map(([k,v])=>[v,k]));
-let lang=localStorage.getItem("es_lang")||"uk";
-function trText(s,toRu){const map=toRu?DIC:REV;let out=s;for(const[a,b]of Object.entries(map))if(out.includes(a))out=out.split(a).join(b);return out}
-function applyLang(root=document.body){const toRu=lang==="ru";document.documentElement.lang=lang;
- const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
- while(n=w.nextNode()){if(n.parentElement&&["SCRIPT","STYLE","INPUT","TEXTAREA"].includes(n.parentElement.tagName))continue;const v=trText(n.nodeValue,toRu);if(v!==n.nodeValue)n.nodeValue=v}
- root.querySelectorAll("input[placeholder]").forEach(el=>{const p=trText(el.placeholder,toRu);if(p!==el.placeholder)el.placeholder=p});
- injectSwitches()}
-function setLang(l){lang=l;localStorage.setItem("es_lang",l);applyLang()}
-function injectSwitches(){
- const authCard=document.querySelector("#authModal .panel");
- if(authCard&&!document.getElementById("langAuth")){const d=document.createElement("div");d.id="langAuth";d.className="flex justify-center gap-2";authCard.prepend(d)}
- const la=document.getElementById("langAuth");
- if(la)la.innerHTML=`<button type="button" onclick="window.__setLang('uk')" class="btn sm ${lang==="uk"?"on":""}">🇺🇦 UA</button><button type="button" onclick="window.__setLang('ru')" class="btn sm ${lang==="ru"?"on":""}">🇷🇺 RU</button>`;
- const tb=document.getElementById("tbtns");
- if(tb&&!document.getElementById("langTop")){const b=document.createElement("button");b.id="langTop";b.type="button";b.className="btn sm !border-slate-500";b.onclick=()=>window.__setLang(lang==="uk"?"ru":"uk");tb.prepend(b)}
- const lt=document.getElementById("langTop");if(lt)lt.textContent=lang==="uk"?"🇺🇦 UA":"🇷🇺 RU";
-}
-window.__setLang=setLang;
-new MutationObserver(muts=>{for(const m of muts)m.addedNodes.forEach(n=>{if(n.nodeType===1)applyLang(n)})}).observe(document.body,{childList:true,subtree:true});
-setTimeout(()=>applyLang(),50);
+let lang=localStorage.getItem("es_lang")||"uk",busy=false;
+function tr(s){const map=lang==="ru"?DIC:REV;let out=s;for(const[a,b]of Object.entries(map))if(out.includes(a))out=out.split(a).join(b);return out}
+function applyLang(){if(busy)return;busy=true;
+ try{document.documentElement.lang=lang;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while(n=w.nextNode()){if(n.parentElement&&["SCRIPT","STYLE","INPUT","TEXTAREA"].includes(n.parentElement.tagName))continue;const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}
+  document.querySelectorAll("input[placeholder]").forEach(el=>{const p=tr(el.placeholder);if(p!==el.placeholder)el.placeholder=p});
+  const authCard=document.querySelector("#authModal .panel");
+  if(authCard){let la=document.getElementById("langAuth");if(!la){la=document.createElement("div");la.id="langAuth";la.className="flex justify-center gap-2";authCard.prepend(la)}
+   la.innerHTML=`<button type="button" onclick="window.__setLang('uk')" class="btn sm ${lang==="uk"?"on":""}">🇺🇦 UA</button><button type="button" onclick="window.__setLang('ru')" class="btn sm ${lang==="ru"?"on":""}">🇷🇺 RU</button>`}
+  const tb=document.getElementById("tbtns");
+  if(tb){let lt=document.getElementById("langTop");if(!lt){lt=document.createElement("button");lt.id="langTop";lt.type="button";lt.className="btn sm !border-slate-500";lt.onclick=()=>window.__setLang(lang==="uk"?"ru":"uk");tb.prepend(lt)}
+   lt.textContent=lang==="uk"?"🇺🇦 UA":"🇷🇺 RU"}
+ }finally{busy=false}}
+window.__setLang=l=>{lang=l;localStorage.setItem("es_lang",l);applyLang()};
+setInterval(applyLang,400);
+setTimeout(applyLang,50);
 })();
 </script>
 </body>
