@@ -4,6 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Enthusiasm Space</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iOCIgZmlsbD0iIzM4YmRmOCIvPjxlbGxpcHNlIGN4PSIxNiIgY3k9IjE2IiByeD0iMTQiIHJ5PSI0LjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E4NTVmNyIgc3Ryb2tlLXdpZHRoPSIyLjQiIHRyYW5zZm9ybT0icm90YXRlKC0yMiAxNiAxNikiLz48Y2lyY2xlIGN4PSIyNiIgY3k9IjYiIHI9IjIiIGZpbGw9IiNmNTllMGIiLz48L3N2Zz4=">
+<script src="lang.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
@@ -68,7 +69,7 @@ const GAME_CONFIG={
  recommended:[0,1000,2500], // рекомендована сила сектору на глибині I
  depth:{max:5,wins:5,power:2500,mult:1.35,capsule:.25},
  // Контейнер уламків: шанси при успіху (на 15 хв), приріст за глибину, ваги рідкостей; окремо шанс Скрині Предтеч
- crateRolls:{power:200,max:50,fullTime:15}, // вильоти, коротші за fullTime хв, мають пропорційно менше спроб // окремий кидок на кожну 1 000 сили ескадри, від 1 до 30
+ crateRolls:{power:200,max:60,fullTime:15}, // вильоти, коротші за fullTime хв, мають пропорційно менше спроб // окремий кидок на кожну 1 000 сили ескадри, від 1 до 30
  capsule:{chance:[.15,.35,.55],depth:.15,odds:[45,32,17,6,0,0,0],chest:.025,chestDepth:4},
  events:{1:[["Дрейфуючий конвой","Сенсори засікли покинутий караван серед газових хмар. Його трюми цілі, але довкола помітні свіжі сліди двигунів."],["Кристалічний відгук","Глибоко в туманності пульсує невідомий сигнал. Штурман прокладає курс, та щільність пилу засліпить радари."]],
   2:[["Розлом Предтеч","Простір попереду розірвано, а крізь тріщину видно стародавню станцію. Гравітація там рве обшивку."],["Мертвий флагман","Уламок чужого левіафана все ще живить свої склади. Автоматика захисту може прокинутися будь-якої миті."]]},
@@ -93,10 +94,10 @@ const GAME_CONFIG={
  upgrade:{max:10,perLevel:.15,cost:25}, // ціна = cost × (рідкість+1) × рівень^1.5
  sectors:[ // odds %: успіх, порожньо, засідка, катастрофа; reward — кредитів за хвилину
   // loot: базові шанси трофеїв при успіху; nano:[шанс, мін, макс]; gearOdds/shipOdds — ваги рідкостей 0..6
-  {name:"Безпечний пояс",color:"emerald",reward:72,odds:[88,9,2.8,.2],badges:"Тільки Кредити",loot:null},
-  {name:"Туманність",color:"amber",reward:144,odds:[65,5,16,4],badges:"Кредити • Нано-деталі • Модулі • Кораблі (до Епічного)",
+  {name:"Безпечний пояс",color:"emerald",reward:86,odds:[88,9,2.8,.2],badges:"Тільки Кредити",loot:null},
+  {name:"Туманність",color:"amber",reward:174,odds:[65,5,16,4],badges:"Кредити • Нано-деталі • Модулі • Кораблі (до Епічного)",
    loot:{nano:[.12,15,60],gear:.035,ship:.012,tech:0,gearOdds:[55,25,12,5,0,0,0],shipOdds:[72,20,6.2,1.65,0,0,0]}},
-  {name:"Аномалія",color:"rose",reward:315,odds:[45,15,28,12],badges:"Кредити • Нано • Модулі • Кораблі • Технології (усі рідкості)",
+  {name:"Аномалія",color:"rose",reward:378,odds:[45,15,28,12],badges:"Кредити • Нано • Модулі • Кораблі • Технології (усі рідкості)",
    loot:{nano:[.18,30,120],gear:.045,ship:.015,tech:.008,gearOdds:[55,25,12,5,2.5,.5,.05],shipOdds:[72,20,6.2,1.65,.13,.02,.005]}}],
  lootTime:{1:.5,5:.8,15:1,30:1.3}, // множник шансу знахідки за тривалість
  times:[1,5,15,30],
@@ -646,7 +647,7 @@ const state=i=>{const host=i.rep>0?i:i.at&&by(i.at);if(host&&host.rep>0)return`�
 /* ---------- авторизація ---------- */
 const field=(id,type,label)=>`<label class="block text-sm text-slate-400">${label}<input id="${id}" type="${type}" class="mt-1 w-full rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2 text-slate-100"></label>`;
 let authUser=null,entering=false;
-function authBox(body){const el=$("authModal");el.style.display="grid";el.innerHTML=`<div class="panel w-full max-w-md space-y-4 text-center border-cyan-500/40 shadow-lg shadow-cyan-500/20" style="background:linear-gradient(180deg,rgba(14,165,233,.12),#0d1424)"><h1 class="text-3xl font-bold text-cyan-300">Enthusiasm Space</h1>${body}<p id="autherr" role="alert" class="text-sm text-rose-400"></p></div>`}
+function authBox(body){const el=$("authModal");el.style.display="grid";el.innerHTML=`<div class="relative panel w-full max-w-md space-y-4 text-center border-cyan-500/40 shadow-lg shadow-cyan-500/20" style="background:linear-gradient(180deg,rgba(14,165,233,.12),#0d1424)"><div class="flex justify-end" data-lang-menu></div><h1 class="text-3xl font-bold text-cyan-300">Enthusiasm Space</h1>${body}<p id="autherr" role="alert" class="text-sm text-rose-400"></p></div>`}
 const authError=t=>{const el=$("autherr");if(el)el.textContent=t};
 function showAuth(){authBox(`<p class="text-slate-300">Космічна стратегія: розбудовуйте колонії, збирайте флот, вирушайте в експедиції та змагайтеся з реальними командирами.</p><button type="button" onclick="googleAuth()" class="w-full rounded-lg py-3 text-lg font-bold border border-cyan-400 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-100 shadow-lg shadow-cyan-500/30">🌐 Увійти через Google</button>`)}
 async function nickFree(name){const{data,error}=await sb.from("profiles").select("id").ilike("empire_name",name.replace(/[\\%_]/g,"\\$&")).limit(1);return !!error||!data.length}
@@ -725,7 +726,7 @@ function battleHtml(d,win){const side=(t,s,c)=>`<section class="rounded-lg borde
  return`<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${side("Атакуючий",d.att,"border-rose-500/50")}${side("Захисник",d.dfn,"border-sky-500/50")}</div><div class="rounded-lg border-2 ${win?"border-emerald-500 bg-emerald-900/30":"border-rose-500 bg-rose-900/30"} p-3 text-center"><h3 class="text-xl font-bold">${d.attWin?"ПЕРЕМОГА АТАКУЮЧОГО":"ОБОРОНА ВИСТОЯЛА"}</h3><p>${win?"Перемога за вами":"Ви зазнали поразки"}</p></div>${row("Награбовані кредити",fmt(num0(d.loot)))}${row("Уламки переможцю (нано)","+"+num0(d.nano))}${row("Очки Слави переможцю","+"+num0(d.glory))}${row("Капітальні кораблі на ремонті",num0(d.repair))}<p class="text-sky-300">Захисник під щитом ${num0(d.hours)} год</p>`}
 
 /* ---------- листування та загальний чат ---------- */
-const bubble=(mine,text,at,who="")=>`<div class="flex ${mine?"justify-end":"justify-start"}"><div class="max-w-[80%] rounded-lg px-3 py-1.5 ${mine?"bg-indigo-700/60":"bg-slate-800"}">${who}<p class="break-words">${esc(text)}</p><span class="block text-[10px] text-slate-400 text-right">${hm2(at)}</span></div></div>`;
+const bubble=(mine,text,at,who="")=>`<div class="flex ${mine?"justify-end":"justify-start"}"><div class="max-w-[80%] rounded-lg px-3 py-1.5 ${mine?"bg-indigo-700/60":"bg-slate-800"}">${who}<p class="break-words" translate="no">${esc(text)}</p><span class="block text-[10px] text-slate-400 text-right">${hm2(at)}</span></div></div>`;
 const composer=(id,send)=>`<div class="flex gap-2"><input id="${id}" maxlength="300" autocomplete="off" placeholder="Напишіть повідомлення…" onkeydown="if(event.key==='Enter'){${send}}" class="flex-1 min-w-0 rounded-lg border border-slate-600 bg-[#0b1120] px-3 py-2"><button type="button" class="btn !border-indigo-500" onclick="${send}">Надіслати</button></div>`;
 function fillList(html){const el=$("chatlist");if(el){el.innerHTML=html;el.scrollTop=el.scrollHeight}}
 const dialogHtml=id=>[...talk(id)].reverse().map(m=>bubble(m.sender_id===me,bodyOf(m).text,m.created_at)).join("")||'<p class="text-slate-500 text-center">Почніть розмову першим.</p>';
@@ -968,7 +969,7 @@ function top_(){if(!topBuilt){topBuilt=true;$("top").innerHTML=`<div class="flex
  put("v_cup",`<b>${rank()} із ${Math.max(1,players.length)}</b>`);
  pvpTop();
  put("tip_cr",about("cr")+incomeTip()+offlineTip());put("tip_sc",about("sc"));put("tip_cy",about("cy"));put("tip_pw",powerTip());
- put("tbtns",`<span class="self-center px-1 text-sm text-cyan-300">🛰️ ${esc(nick)}</span>`+(isAdmin()?btn("🛡️ Адмін","openAdmin()",0,"!border-amber-400 text-amber-300"):"")+btn("Вийти","logout()"))}
+ put("tbtns",`<span class="self-center px-1 text-sm text-cyan-300">🛰️ <span translate="no">${esc(nick)}</span></span><span data-lang-menu></span>`+(isAdmin()?btn("🛡️ Адмін","openAdmin()",0,"!border-amber-400 text-amber-300"):"")+btn("Вийти","logout()"))}
 const chips=(label,field,list)=>`<div class="flex flex-wrap items-center gap-1 mb-2"><span class="text-xs text-slate-400 w-20">${label}</span>${list.map(([v,n])=>`<button type="button" data-v="${v}" onclick="setF('${field}',this.dataset.v)" aria-pressed="${F[field]===v}" class="btn sm ${F[field]===v?"on":""}">${n}</button>`).join("")}</div>`;
 // позначка чипів однієї рідкості; підказка прив'язана до рядка позначок, тому не виходить за край картки
 const chipMark=(d,n,r)=>`<span class="group cursor-help" tabindex="0" style="color:${R[r][1]}">${["C","U","R","E","L","M","Rl"][r]}:${n}<span role="tooltip" class="hidden group-hover:block group-focus:block absolute left-0 bottom-full mb-1 z-50 whitespace-nowrap rounded border bg-[#0b1120] p-2 text-xs shadow-xl" style="border-color:${R[r][1]}">${R[r][0]} чип: ${n} шт. (${d.e==="upcost"||d.e==="expSpeed"?"−":"+"}${pct2(n*C.chipBonus[r])})</span></span>`;
