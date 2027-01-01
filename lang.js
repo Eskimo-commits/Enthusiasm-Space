@@ -422,7 +422,13 @@ LAST=["Соляріс|Solaris|Солярис","Небула|Nebula|Небула"
 for(const f of FIRST)for(const l of LAST){const a=f.split("|"),z=l.split("|");ROWS.push([0,1,2].map(i=>a[i]+" "+z[i]))}
 window.I18N={uk:{},en:Object.fromEntries(ROWS.map(r=>[r[0],r[1]])),ru:Object.fromEntries(ROWS.map(r=>[r[0],r[2]]))};
 
-const LANGS={uk:["🇺🇦","Українська"],en:["🇬🇧","English"],ru:["🇷🇺","Русский"]};
+const FLAG={
+ uk:'<svg class="inline-block w-4 h-3 rounded-[2px] shrink-0" viewBox="0 0 16 12"><rect width="16" height="6" fill="#0057b7"/><rect y="6" width="16" height="6" fill="#ffd700"/></svg>',
+ en:'<svg class="inline-block w-4 h-3 rounded-[2px] shrink-0" viewBox="0 0 16 12"><rect width="16" height="12" fill="#012169"/><path d="M0 0l16 12M16 0L0 12" stroke="#fff" stroke-width="2.2"/><path d="M0 0l16 12M16 0L0 12" stroke="#c8102e" stroke-width="1.2"/><path d="M8 0v12M0 6h16" stroke="#fff" stroke-width="3.6"/><path d="M8 0v12M0 6h16" stroke="#c8102e" stroke-width="2"/></svg>',
+ ru:'<svg class="inline-block w-4 h-3 rounded-[2px] shrink-0" viewBox="0 0 16 12"><rect width="16" height="4" fill="#fff"/><rect y="4" width="16" height="4" fill="#0039a6"/><rect y="8" width="16" height="4" fill="#d52b1e"/></svg>'
+};
+const LANGS={uk:[FLAG.uk,"Українська"],en:[FLAG.en,"English"],ru:[FLAG.ru,"Русский"]};
+
 let lang="uk";try{lang=localStorage.getItem("es_lang")||"uk"}catch(e){}
 if(!LANGS[lang])lang="uk";
 document.documentElement.lang=lang;
