@@ -862,7 +862,12 @@ LAST=["Соляріс|Solaris|Солярис","Небула|Nebula|Небула"
 for(const f of FIRST)for(const l of LAST){const a=f.split("|"),z=l.split("|");ROWS.push([0,1,2].map(i=>a[i]+" "+z[i]))}
 window.I18N={uk:{},en:Object.fromEntries(ROWS.map(r=>[r[0],r[1]])),ru:Object.fromEntries(ROWS.map(r=>[r[0],r[2]]))};
 
-const LANGS={uk:["🇺🇦","Українська"],en:["🇬🇧","English"],ru:["🇷🇺","Русский"]};
+// прапорці намальовані SVG: emoji-прапори Windows показує літерами
+const flag=body=>`<svg width="22" height="15" viewBox="0 0 60 40" class="shrink-0" style="border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.25)" aria-hidden="true">${body}</svg>`;
+const FLAG={uk:flag('<path fill="#0057b7" d="M0 0h60v20H0z"/><path fill="#ffd700" d="M0 20h60v20H0z"/>'),
+ en:flag('<path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#c8102e" stroke-width="3" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#c8102e" stroke-width="8" d="M30 0v40M0 20h60"/>'),
+ ru:flag('<path fill="#fff" d="M0 0h60v14H0z"/><path fill="#0039a6" d="M0 13h60v14H0z"/><path fill="#d52b1e" d="M0 27h60v13H0z"/>')};
+const LANGS={uk:[FLAG.uk,"Українська"],en:[FLAG.en,"English"],ru:[FLAG.ru,"Русский"]};
 let lang="uk";try{lang=localStorage.getItem("es_lang")||"uk"}catch(e){}
 if(!LANGS[lang])lang="uk";
 document.documentElement.lang=lang;
