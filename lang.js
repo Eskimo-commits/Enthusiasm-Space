@@ -416,19 +416,453 @@
 Нано-переробка|Nano Recycling|Нанопереработка
 Ощадна збірка|Efficient Assembly|Экономная сборка
 Імператор Август Соляріс|Emperor Augustus Solaris|Император Август Солярис
+Новачок|Rookie|Новичок
+Ветеран|Veteran|Ветеран
+Гранд-адмірал|Grand Admiral|Гранд-адмирал
+Дрейфуючий конвой|Drifting Convoy|Дрейфующий конвой
+Сенсори засікли покинутий караван серед газових хмар. Його трюми цілі, але довкола помітні свіжі сліди двигунів.|Sensors found an abandoned convoy among gas clouds. Its holds are intact, but fresh engine trails are all around.|Сенсоры засекли брошенный караван среди газовых облаков. Трюмы целы, но вокруг заметны свежие следы двигателей.
+Кристалічний відгук|Crystal Echo|Кристаллический отклик
+Глибоко в туманності пульсує невідомий сигнал. Штурман прокладає курс, та щільність пилу засліпить радари.|An unknown signal pulses deep in the nebula. The navigator plots a course, but dense dust will blind the radar.|Глубоко в туманности пульсирует неизвестный сигнал. Штурман прокладывает курс, но плотная пыль ослепит радары.
+Розлом Предтеч|Precursor Rift|Разлом Предтеч
+Простір попереду розірвано, а крізь тріщину видно стародавню станцію. Гравітація там рве обшивку.|Space ahead is torn open and an ancient station shows through the crack. The gravity there rips hulls apart.|Пространство впереди разорвано, а в трещине видна древняя станция. Гравитация там рвёт обшивку.
+Мертвий флагман|Dead Flagship|Мёртвый флагман
+Уламок чужого левіафана все ще живить свої склади. Автоматика захисту може прокинутися будь-якої миті.|The wreck of an alien leviathan still powers its vaults. Its defenses may wake at any moment.|Обломок чужого левиафана всё ещё питает свои склады. Защитная автоматика может проснуться в любой миг.
+Тільки|Only|Только
+Модулі •|Modules •|Модули •
+до Епічного)|up to Epic)|до Эпического)
+Нано • Модулі •|Nano • Modules •|Нано • Модули •
+усі рідкості)|all rarities)|все редкости)
+до ліміту активних планет за рівень|to the active planet limit per level|к лимиту активных планет за уровень
+до ліміту планет|to the planet limit|к лимиту планет
+до ліміту|to the limit|к лимиту
+ескадри за рівень|squadron per level|эскадры за уровень
+шансу щосекунди отримати ×2 дохід|chance each second to get ×2 income|шанса каждую секунду получить ×2 доход
+лазерів|of lasers|лазеров
+кінетики|of kinetics|кинетики
+плазми|of plasma|плазмы
+ракет|of missiles|ракет
+щитів і броні|shields and armor|щитов и брони
+щитів|of shields|щитов
+броні|of armor|брони
+РЕБ|EW|РЭБ
+капітальних|of capital ships|капитальных
+масового флоту|of the mass fleet|массового флота
+всіх будівель|of all buildings|всех зданий
+всіх|of all|всех
+дохід усіх планет|income of all planets|доход всех планет
+дохід будівель енергетики|income of energy buildings|доход энергетических зданий
+дохід будівель видобутку|income of mining buildings|доход добывающих зданий
+дохід будівель комерції|income of commerce buildings|доход коммерческих зданий
+дохід будівель оборони|income of defense buildings|доход оборонных зданий
+нагорода кредитів в експедиціях|expedition credit reward|награда кредитов в экспедициях
+шанс трофеїв в експедиціях|expedition loot chance|шанс трофеев в экспедициях
+скорочення часу експедицій (до 50%)|shorter expeditions (up to 50%)|сокращение времени экспедиций (до 50%)
+нано-деталі при продажі|nano parts on sale|нано-детали при продаже
+нано-деталей при продажі|nano parts on sale|нано-деталей при продаже
+дешевша прокачка (до 50%)|cheaper upgrades (up to 50%)|удешевление улучшений (до 50%)
+від технологій|from tech|от технологий
+шанс ×2 доходу|×2 income chance|шанс ×2 дохода
+Порожньо. Відкрийте контейнер, щоб отримати предмети.|Empty. Open a crate to get items.|Пусто. Откройте контейнер, чтобы получить предметы.
+Порожньо|Empty|Пусто
+Бортовий журнал|Ship log|Бортовой журнал
+Шанси|Odds|Шансы
+кр|cr|кр
+слотів, база|slots, base|слотов, база
+Масовий корабель, без слотів|Mass ship, no slots|Массовый корабль, без слотов
+Слоти: Main|Slots: Main|Слоты: Main
+рівень|level|уровень
+Кількість|Quantity|Количество
+Загальна|Total|Общая
+Поза базою|Away|Вне базы
+поза базою)|away)|вне базы)
+поза базою|away|вне базы
+Клас|Class|Класс
+нано|nano|нано
+Кораблів у флотилії|Ships in fleet|Кораблей во флотилии
+Бойова|Combat|Боевая
+флоту|of fleet|флота
+Сховати відсутні класи|Hide missing classes|Скрыть отсутствующие классы
+Показати відсутні класи|Show missing classes|Показать отсутствующие классы
+Базова|Base|Базовая
+Кораблів немає. Відкрийте контейнер Верфі.|No ships. Open a Shipyard crate.|Кораблей нет. Откройте контейнер Верфи.
+тех.|tech|тех.
+В ескадру|To squadron|В эскадру
+Масових|Mass ships|Массовых
+немає.|none.|нет.
+доступно|available|доступно
+Доступно|Available|Доступно
+Моно-забудова|Mono build|Монозастройка
+слоти|slots|слоты
+база|base|база
+базовий дохід|base income|базовый доход
+р.|lvl |ур.
+Бонус планети|Planet bonus|Бонус планеты
+неактивна: дохід і|inactive: income and|неактивна: доход и
+будівель не враховуються.|of buildings are not counted.|зданий не учитываются.
+Вільних будівель немає. Відкрийте контейнер «|No free buildings. Open the crate “|Свободных зданий нет. Откройте контейнер «
+слот|slot|слот
+від бонусів)|from bonuses)|от бонусов)
+Немає вільних модулів для слота|No free modules for slot|Нет свободных модулей для слота
+Основне озброєння (Main)|Primary weapons (Main)|Основное вооружение (Main)
+Додаткове озброєння (Secondary)|Secondary weapons (Secondary)|Дополнительное вооружение (Secondary)
+Захисні системи (Defense)|Defense systems (Defense)|Защитные системы (Defense)
+Готовий|Ready|Готов
+Синергія сету|Set synergy|Синергия сета
+Реєстр капітальних|Register of capital ships:|Реестр капитальных
+Кораблів|Ships|Кораблей
+сумарна|total|суммарная
+модулі заблоковано|modules locked|модули заблокированы
+Миттєвий ремонт|Instant repair|Мгновенный ремонт
+База|Base|База
+Модулі|Modules|Модули
+синергія|synergy|синергия
+нано)|nano)|нано)
+Нагорода: 10 безкоштовних контейнерів Верфі!|Reward: 10 free Shipyard crates!|Награда: 10 бесплатных контейнеров Верфи!
+Нагорода: по 5 безкоштовних контейнерів кожного виду!|Reward: 5 free crates of each kind!|Награда: по 5 бесплатных контейнеров каждого вида!
+Відкриваємо 10 контейнерів…|Opening 10 crates…|Открываем 10 контейнеров…
+Відкриваємо контейнер…|Opening crate…|Открываем контейнер…
+бон.|bonus|бон.
+шанс ×2|×2 chance|шанс ×2
+НОВИЙ!|NEW!|НОВЫЙ!
+Вже діє|Already active|Уже действует
+Продано|Sold|Продано
+Результати десяти контейнерів|Results of ten crates|Результаты десяти контейнеров
+отримано предметів|items received|получено предметов
+ще ×10 · є|×10 more · you have|ещё ×10 · есть
+ще ×10|×10 more|ещё ×10
+ще Скриню|another Chest|ещё Сундук
+ще · є|more · you have|ещё · есть
+ще раз|again|ещё раз
+Лідер|Leader|Лидер
+збільшує силу|increases power|увеличивает силу
+збільшує дохід|increases income|увеличивает доход
+збільшує нагороду|increases reward|увеличивает награду
+збільшує шанс|increases chance|увеличивает шанс
+скорочує час|reduces time|сокращает время
+збільшує кількість нано-деталей|increases nano parts|увеличивает количество нано-деталей
+здешевлює прокачку|makes upgrades cheaper|удешевляет улучшения
+додає|adds|добавляет
+дохід|income|доход
+нагорода|reward|награда
+шанс|chance|шанс
+скорочення часу|time reduction|сокращение времени
+нано-деталі|nano parts|нано-детали
+дешевша прокачка|cheaper upgrades|дешёвое улучшение
+Роль|Role|Роль
+Бонуси|Bonuses|Бонусы
+Слоти будівель|Building slots|Слоты зданий
+Слоти|Slots|Слоты
+Спеціалізація|Specialization|Специализация
+Базовий дохід|Base income|Базовый доход
+Дохід|Income|Доход
+Категорія|Category|Категория
+Слот|Slot|Слот
+Тип|Type|Тип
+Разом|Total|Итого
+Розібрано|Dismantled|Разобрано
+розібрано на|dismantled into|разобрано на
+розібрано|dismantled|разобрано
+нано-деталей|nano parts|нано-деталей
+Нано-деталей|Nano parts|Нано-деталей
+Бонус чипа|Chip bonus|Бонус чипа
+НОВИЙ ЛІДЕР|NEW LEADER|НОВЫЙ ЛИДЕР
+Максимальний рівень: розібрано на|Max level: dismantled into|Максимальный уровень: разобрано на
+Рівень підвищено: Рів.|Level up: Lv.|Уровень повышен: Ур.
+Рів.|Lv.|Ур.
+НОВА ТЕХНОЛОГІЯ|NEW TECHNOLOGY|НОВАЯ ТЕХНОЛОГИЯ
+Зібрано|Collected|Собрано
+НОВИЙ ПРЕДМЕТ|NEW ITEM|НОВЫЙ ПРЕДМЕТ
+У колекції|In collection|В коллекции
+Вивчено: Рів. 1|Learned: Lv. 1|Изучено: Ур. 1
+Максимальний рівень: 10|Max level: 10|Максимальный уровень: 10
+Доступна переплавка в Кузні!|Smelting available in the Forge!|Доступна переплавка в Кузнице!
+Отриманий предмет|Received item|Полученный предмет
+Ефект|Effect|Эффект
+Перекинути нагороду|Reroll reward|Перебросить награду
+Помилка з’єднання|Connection error|Ошибка соединения
+Невідомий гравець|Unknown player|Неизвестный игрок
+Ремонт|Repair|Ремонт
+У рейді|On raid|В рейде
+В експедиції|On expedition|В экспедиции
+Нікнейм має містити від 3 до 24 символів.|Nickname must be 3 to 24 characters.|Никнейм должен содержать от 3 до 24 символов.
+Цей нікнейм уже зайнятий.|This nickname is taken.|Этот никнейм уже занят.
+Нове повідомлення від|New message from|Новое сообщение от
+Повідомлень немає.|No messages.|Сообщений нет.
+втрачено модулів|modules lost|потеряно модулей
+втрачено|lost|потеряно
+Гравця не знайдено|Player not found|Игрок не найден
+Ціль під захисним щитом|Target is shielded|Цель под защитным щитом
+Ціль|Target|Цель
+Вільні кредити (з офлайн-доходом)|Free credits (incl. offline income)|Свободные кредиты (с офлайн-доходом)
+Оборонні споруди|Defensive structures|Оборонные сооружения
+оборонних будівель|defense buildings|оборонных зданий
+оборони|of defense|обороны
+Немає|None|Нет
+на базі|at base|на базе
+Атакувати цю ціль|Attack this target|Атаковать эту цель
+Кораблів не було.|There were no ships.|Кораблей не было.
+Оборонних споруд немає.|No defensive structures.|Оборонных сооружений нет.
+ПЕРЕМОГА АТАКУЮЧОГО|ATTACKER WINS|ПОБЕДА АТАКУЮЩЕГО
+ОБОРОНА ВИСТОЯЛА|DEFENSE HELD|ОБОРОНА УСТОЯЛА
+за вами|is yours|за вами
+Ви зазнали поразки|You were defeated|Вы потерпели поражение
+Награбовані кредити|Looted credits|Награбленные кредиты
+Уламки переможцю (нано)|Salvage to winner (nano)|Обломки победителю (нано)
+Очки Слави переможцю|Glory to winner|Очки Славы победителю
+на ремонті|under repair|на ремонте
+під щитом|under shield|под щитом
+Почніть розмову першим.|Start the conversation.|Начните разговор первым.
+Особисте повідомлення|Private message|Личное сообщение
+Кому написати?|Who to write to?|Кому написать?
+Інших гравців поки немає.|No other players yet.|Других игроков пока нет.
+Ваша позиція|Your position|Ваша позиция
+Щоб обігнати «|To overtake “|Чтобы обогнать «
+не вистачає|you need|не хватает
+Ви на 1-му місці!|You are in 1st place!|Вы на 1-м месте!
+атаки ще заблоковані|attacks are still locked|атаки ещё заблокированы
+Час в експедиціях|Time on expeditions|Время в экспедициях
+Виконайте умови доступу до PvP|Meet the PvP requirements|Выполните условия доступа к PvP
+Ваш флот уже летить до цієї цілі|Your fleet is already heading there|Ваш флот уже летит к этой цели
+цілі поза межами|of the target is outside|цели вне пределов
+від вашої|of yours|от вашей
+Немає Енергії рейдів|No raid energy|Нет энергии рейдов
+Енергія рейдів|Raid energy|Энергия рейдов
+Місце|Place|Место
+слава|glory|слава
+активний, ще|active, left|активен, ещё
+відсутній|none|отсутствует
+Ваша досяжність 70–150%|Your reach 70–150%|Ваша досягаемость 70–150%
+Звіт зонда вже у Пошті|Probe report is in Mail|Отчёт зонда уже в Почте
+Звіт зонда|Probe report|Отчёт зонда
+просканував вашу імперію|scanned your empire|просканировал вашу империю
+Ворожий зонд побував у вашому секторі. Подбайте про флот і кредити.|An enemy probe visited your sector. Secure your fleet and credits.|Вражеский зонд побывал в вашем секторе. Позаботьтесь о флоте и кредитах.
+Без адмірала|No admiral|Без адмирала
+ескадри|of squadron|эскадры
+грабунок до|loot up to|грабёж до
+атакує вас!|is attacking you!|атакует вас!
+Ворожий флот прибуде через|Enemy fleet arrives in|Вражеский флот прибудет через
+Наслідки бою|Battle aftermath|Последствия боя
+рейд на|raid on|рейд на
+Рейд на|Raid on|Рейд на
+напад від|attack by|нападение от
+прибуття через|arrives in|прибытие через
+повертається від|returning from|возвращается от
+Різні рівні: спершу витрачаються найнижчі|Mixed levels: lowest are used first|Разные уровни: сначала тратятся низшие
+Ще потрібно|Still needed|Ещё нужно
+Три однакові предмети → один новий тієї ж категорії|Three identical items → one new item of the same category|Три одинаковых предмета → один новый той же категории
+Та сама рідкість|Same rarity|Та же редкость
+вища|higher|выше
+нижча за рекомендовану: ризик засідки та катастрофи підвищений.|is below recommended: ambush and catastrophe risk is higher.|ниже рекомендованной: риск засады и катастрофы повышен.
+нижча|lower|ниже
+Епічні кораблі: та сама|Epic ships: same|Эпические корабли: та же
+капітальний корабель|capital ship|капитальный корабль
+Встановлені предмети, активні планети та кораблі в експедиції не беруть участі.|Installed items, active planets and ships on expedition are excluded.|Установленные предметы, активные планеты и корабли в экспедиции не участвуют.
+Показати також менше 3|Also show fewer than 3|Показывать и меньше 3
+Немає трьох однакових вільних предметів. Відкрийте ще контейнери.|No three identical free items. Open more crates.|Нет трёх одинаковых свободных предметов. Откройте ещё контейнеры.
+Відправлено|Sent|Отправлено
+повернулось|returned|вернулось
+Втрачено (капітальні кораблі разом з модулями)|Lost (capital ships with modules)|Потеряно (капитальные корабли с модулями)
+МІСІЯ УСПІШНО ЗАВЕРШЕНА|MISSION ACCOMPLISHED|МИССИЯ УСПЕШНО ЗАВЕРШЕНА
+РОЗВІДКА БЕЗ ЗНАХІДОК|NOTHING FOUND|РАЗВЕДКА БЕЗ НАХОДОК
+ЗІТКНЕННЯ В СЕКТОРІ (ЗАСІДКА)|SECTOR CLASH (AMBUSH)|СТОЛКНОВЕНИЕ В СЕКТОРЕ (ЗАСАДА)
+ЕКСПЕДИЦІЯ ВТРАЧЕНА|EXPEDITION LOST|ЭКСПЕДИЦИЯ ПОТЕРЯНА
+корабель|ship|корабль
+Згоріло обладнання|Equipment destroyed|Сгорело оборудование
+не було встановлено.|was not installed.|не было установлено.
+ЗДОБИЧ ТА ТРОФЕЇ|LOOT AND TROPHIES|ДОБЫЧА И ТРОФЕИ
+Чекають в «Експедиціях»|Waiting in “Expeditions”|Ждут в «Экспедициях»
+чекає безкоштовно|waiting, free|ждёт бесплатно
+Зоряних|Star|Звёздных
+СТАН ЕСКАДРИ ТА ВТРАТИ|SQUADRON STATUS AND LOSSES|СОСТОЯНИЕ ЭСКАДРЫ И ПОТЕРИ
+Повернулося|Returned|Вернулось
+із|of|из
+знищено|destroyed|уничтожено
+Знищено|Destroyed|Уничтожено
+Прийняти рапорт|Accept report|Принять рапорт
+флот повернувся цілим.|the fleet returned intact.|флот вернулся целым.
+Відкрито глибину|Depth unlocked|Открыта глубина
+здобичі немає.|no loot.|добычи нет.
+часткові втрати.|partial losses.|частичные потери.
+флот відбився без втрат.|the fleet held off with no losses.|флот отбился без потерь.
+флот розгромлено.|the fleet was crushed.|флот разгромлен.
+Ризик виправдався: ескадра повернулася з багатшою здобиччю.|The risk paid off: the squadron brought back richer loot.|Риск оправдался: эскадра вернулась с богатой добычей.
+Сигнал виявився порожнім, ризик нічого не приніс.|The signal was empty; the risk brought nothing.|Сигнал оказался пустым, риск ничего не принёс.
+Маневр вивів флот на засідку.|The manoeuvre led the fleet into an ambush.|Манёвр вывел флот на засаду.
+Наказ про ризик обернувся катастрофою.|The risky order ended in catastrophe.|Рискованный приказ обернулся катастрофой.
+Обережний курс не вберіг флот від катастрофи.|The careful course did not save the fleet.|Осторожный курс не спас флот от катастрофы.
+Командир наказав діяти обережно: дрони зібрали уламки з безпечної відстані.|The commander played it safe: drones gathered debris from a distance.|Командир приказал действовать осторожно: дроны собрали обломки с безопасного расстояния.
+кредитів|credits|кредитов
+ризику|risk|риска
+ризик втрат|loss risk|риск потерь
+ризик|risk|риск
+Без нагороди|No reward|Без награды
+Телепортація врятувала|Teleport saved|Телепортация спасла
+разом із модулями|with modules|вместе с модулями
+вивів|brought out|вывел
+Експедиція|Expedition|Экспедиция
+Основна валюта імперії. Витрачається на відкриття контейнерів усіх категорій.|Main currency of the empire. Spent on opening crates of all categories.|Основная валюта империи. Тратится на открытие контейнеров всех категорий.
+Ресурс переробки, що отримується з продажу предметів та дублікатів. Використовується для підвищення рівня (1–10) будівель та обладнання.|A recycling resource from selling items and duplicates. Used to level up (1–10) buildings and equipment.|Ресурс переработки от продажи предметов и дубликатов. Нужен для повышения уровня (1–10) зданий и оборудования.
+Преміум-валюта|Premium currency|Премиум-валюта
+миттєве завершення експедицій, страховка, заряд резерву та перекидання нагороди в Кузні.|instant expedition finish, insurance, reserve charge and Forge rerolls.|мгновенное завершение экспедиций, страховка, заряд резерва и переброс награды в Кузнице.
+Джерела пасивного доходу|Passive income sources|Источники пассивного дохода
+Немає активних планет.|No active planets.|Нет активных планет.
+Бонуси (технології, лідери, преміум)|Bonuses (tech, leaders, premium)|Бонусы (технологии, лидеры, премиум)
+з них моно-забудова|of which mono build|из них монозастройка
+Базовий дохід імперії|Base empire income|Базовый доход империи
+Дотація ще на відкриттів Колонізації|Colonization openings of subsidy left|Открытий Колонизации до конца дотации
+Розбивка Сили Імперії|Empire power breakdown|Разбивка Силы Империи
+та обладнання|and equipment|и оборудование
+активних планет|of active planets|активных планет
+Бонуси технологій і лідерів|Tech and leader bonuses|Бонусы технологий и лидеров
+Моно-сети та моно-забудова|Mono sets and mono build|Моносеты и монозастройка
+чип|chip|чип
+На кораблі|On ship|На корабле
+На планеті|On planet|На планете
+на планеті|on planet|на планете
+неактивна)|inactive)|неактивна)
+Активна планета|Active planet|Активная планета
+Забудована, будівель|Built up, buildings|Застроена, зданий
+будівель|buildings|зданий
+базовий|base|базовый
+Слотів|Slots|Слотов
+Рідкість|Rarity|Редкость
+Профіль|Profile|Профиль
+Сортування|Sort|Сортировка
+Назва|Name|Название
+Тільки вільні|Free only|Только свободные
+Нічого не знайдено. Змініть фільтри або відкрийте контейнер.|Nothing found. Change filters or open a crate.|Ничего не найдено. Измените фильтры или откройте контейнер.
+Звіт автономного режиму|Offline report|Отчёт автономного режима
+Вас не було|You were away|Вас не было
+Покрито офлайн-резервом|Covered by offline reserve|Покрыто офлайн-резервом
+дохід нараховується в розмірі|income is paid at|доход начисляется в размере
+від звичайного.|of normal.|от обычного.
+Прийняти|Accept|Принять
+резерв відновлено до|reserve restored to|резерв восстановлен до
+годин за|hours after|часов за
+хвилин активної гри!|minutes of active play!|минут активной игры!
+Автономний режим|Offline mode|Автономный режим
+Дохід під час відсутності|Income while away|Доход во время отсутствия
+Резерв заряджений на 100%|Reserve is 100% charged|Резерв заряжен на 100%
+резерв|reserve|резерв
+резерву|reserve|резерва
+До відновлення|Until restored|До восстановления
+у грі|in game|в игре
+Зарядити на максимум|Charge to max|Зарядить на максимум
+дохід планети|planet income|доход планеты
+дохід енергетики|energy income|доход энергетики
+дохід видобутку|mining income|доход добычи
+дохід комерції|commerce income|доход коммерции
+корабля|of ship|корабля
+завжди виживає. Слоти|always survives. Slots|всегда выживает. Слоты
+спеціалізація, +1 слот будівлі|specialization, +1 building slot|специализация, +1 слот здания
+Обрати|Choose|Выбрать
+Адмірала|Admiral|Адмирала
+Губернатора|Governor|Губернатора
+Немає вільних лідерів. Їх дає|No free leaders. They come from|Нет свободных лидеров. Их даёт
+у Преміум-магазині.|in the Premium Shop.|в Премиум-магазине.
+не активний|not active|не активен
+пасивного доходу всіх планет|passive income of all planets|пассивного дохода всех планет
+до ліміту активних планет|to the active planet limit|к лимиту активных планет
+експедиції одночасно|expeditions at once|экспедиции одновременно
+Бейдж 👑 PREM у рейтингу|👑 PREM badge in ranking|Бейдж 👑 PREM в рейтинге
+Залишилось|Time left|Осталось
+днів|days|дней
+предмет будь-якої категорії|item of any category|предмет любой категории
+або|or|или
+порівну). Рідкість: Epic 55%, Legendary 30%, Mythic 12%, Relic 3%.|equally). Rarity: Epic 55%, Legendary 30%, Mythic 12%, Relic 3%.|поровну). Редкость: Epic 55%, Legendary 30%, Mythic 12%, Relic 3%.
+Як здобути|How to get|Как получить
+Успішна експедиція в Аномалію з ескадрою силою від|A successful Anomaly expedition with squadron power from|Успешная экспедиция в Аномалию с эскадрой силой от
+рідкісна знахідка|rare find|редкая находка
+з РЕБ трохи вищий).|slightly higher with EW).|с РЭБ чуть выше).
+Нагороди за рейтингові сезони: ще не запущені, з’являться пізніше.|Ranked season rewards: not launched yet, coming later.|Награды за рейтинговые сезоны: ещё не запущены, появятся позже.
+нове|new|новое
+Нікнейм скопійовано|Nickname copied|Никнейм скопирован
+Не вдалося скопіювати: виділіть нік і скопіюйте вручну|Copy failed: select the nickname and copy it manually|Не удалось скопировать: выделите ник и скопируйте вручную
+Вкажіть кількість від 1 до 1 000 000.|Enter an amount from 1 to 1,000,000.|Укажите количество от 1 до 1 000 000.
+Адміністратор зарахував|The administrator credited|Администратор зачислил
+на ваш рахунок!|to your account!|на ваш счёт!
+гравцю|to player|игроку
+Не вдалося відправити|Could not send|Не удалось отправить
+Отримано|Received|Получено
+лише покращений)|improved only)|только улучшенный)
+«Квантове стиснення».|“Quantum Compression”.|«Квантовое сжатие».
+будівля|building|здание
+Лише з Покращеного наукового контейнера.|Only from the Improved Science crate.|Только из Улучшенного научного контейнера.
+екземплярів|copies|экземпляров
+чипів ще немає|no chips yet|чипов ещё нет
+Накопичувальні технології|Stacking technologies|Накопительные технологии
+Жодна планета не активна.|No planet is active.|Ни одна планета не активна.
+Немає неактивних планет.|No inactive planets.|Нет неактивных планет.
+Трофеїв немає.|No trophies.|Трофеев нет.
+Легкі кораблі|Light ships|Лёгкие корабли
+трофеїв, −|loot, −|трофеев, −
+засідки|ambush|засады
+або модуль ECM: −|or an ECM module: −|или модуль ECM: −
+катастрофи, вищий шанс покращених капсул і кристалів|catastrophe, higher chance of improved capsules and crystals|катастрофы, выше шанс улучшенных капсул и кристаллов
+наказ віддано|order given|приказ отдан
+ризикнути|take the risk|рискнуть
+діяти обережно|play it safe|действовать осторожно
+Результат буде в рапорті.|The result will be in the report.|Результат будет в рапорте.
+ПОЗАШТАТНА ПОДІЯ • ПОТРІБНЕ РІШЕННЯ КОМАНДИРА|UNEXPECTED EVENT • COMMANDER’S DECISION NEEDED|НЕШТАТНОЕ СОБЫТИЕ • НУЖНО РЕШЕНИЕ КОМАНДИРА
+Ризикнути|Take the risk|Рискнуть
+шанс контейнера|crate chance|шанс контейнера
+Діяти обережно|Play it safe|Действовать осторожно
+Бонус нано-деталей без ризику|Nano parts bonus, no risk|Бонус нано-деталей без риска
+Без відповіді спрацює обережний наказ.|With no answer, the careful order applies.|Без ответа сработает осторожный приказ.
+Сенсори слухають сектор: сигнал можливий на|Sensors are listening: a signal may come at|Сенсоры слушают сектор: сигнал возможен на
+шляху.|of the way.|пути.
+глибина|depth|глубина
+телепортація активна|teleport active|телепортация активна
+нагорода ≈|reward ≈|награда ≈
+Склад ескадри|Squadron|Состав эскадры
+Журнал останньої експедиції|Last expedition log|Журнал последней экспедиции
+Ще не було жодного вильоту.|No flights yet.|Ещё не было ни одного вылета.
+Активні експедиції|Active expeditions|Активные экспедиции
+з Преміумом можна вести дві|Premium allows two|с Премиумом можно вести две
+рекоменд.|recommended|рекоменд.
+рекомендовано|recommended|рекомендуется
+Трофеї при успіху|Loot on success|Трофеи при успехе
+за спробу)|per roll)|за попытку)
+Спроб у вашої ескадри|Your squadron's rolls|Попыток у вашей эскадры
+Кожна|Every|Каждая
+ескадри дає +1 шанс знайти|of squadron gives +1 chance to find|эскадры даёт +1 шанс найти
+спроб). Вильоти на 1 і 5|rolls). Flights of 1 and 5|попыток). Вылеты на 1 и 5
+мають пропорційно менше спроб.|have proportionally fewer rolls.|имеют пропорционально меньше попыток.
+Уламки|Salvage|Обломки
+до глибини|to depth|до глубины
+усі глибини відкриті|all depths unlocked|все глубины открыты
+фактичний час|actual time|фактическое время
+з них|of which|из них
+від навігації|from navigation|от навигации
+при повному успіху|on full success|при полном успехе
+тактичний бонус активний|tactical bonus active|тактический бонус активен
+Аварійна телепортація|Emergency teleport|Аварийная телепортация
+рятує капітальні кораблі з модулями|saves capital ships with modules|спасает капитальные корабли с модулями
+Вільних капітальних|No free capital|Свободных капитальных
+У вас поки немає Капітальних|You have no capital ships yet:|У вас пока нет Капитальных
+Їх можна отримати у Верфі (рідкість|Get them from the Shipyard (rarity|Их можно получить в Верфи (редкость
+та вище)|and above)|и выше)
+Аномалії.|the Anomaly.|Аномалии.
+Зведення командування|Command summary|Сводка командования
+Статус|Status|Статус
+Преміум активний|Premium active|Премиум активен
+Базовий доступ|Basic access|Базовый доступ
+Рейтинг|Ranking|Рейтинг
+Завершити зараз|Finish now|Завершить сейчас
+до|up to|до
+Бонус|Bonus|Бонус
+Вільних|Free|Свободных
+Відкрийте контейнер «|Open the crate “|Откройте контейнер «
+дає +1|gives +1|даёт +1
+знайти|to find|найти
+Планети і Будівлі|Planets and Buildings|Планеты и Здания
 `.trim().split("\n").map(r=>r.split("|"));
 const FIRST=["Тит|Titus|Тит","Аврелій|Aurelius|Аврелий","Кассій|Cassius|Кассий","Максимус|Maximus|Максимус","Люцій|Lucius|Луций","Октавій|Octavius|Октавий","Валерій|Valerius|Валерий","Марк|Marcus|Марк","Север|Severus|Север","Юлій|Julius|Юлий"],
 LAST=["Соляріс|Solaris|Солярис","Небула|Nebula|Небула","Квазар|Quasar|Квазар","Войд|Void|Войд","Астраліс|Astralis|Астралис","Нова|Nova|Нова","Зеніт|Zenith|Зенит","Екліпс|Eclipse|Эклипс","Космос|Cosmos|Космос","Орбіта|Orbit|Орбита"];
 for(const f of FIRST)for(const l of LAST){const a=f.split("|"),z=l.split("|");ROWS.push([0,1,2].map(i=>a[i]+" "+z[i]))}
 window.I18N={uk:{},en:Object.fromEntries(ROWS.map(r=>[r[0],r[1]])),ru:Object.fromEntries(ROWS.map(r=>[r[0],r[2]]))};
 
-const FLAG={
- uk:'<svg class="inline-block w-4 h-3 rounded-[2px] shrink-0" viewBox="0 0 16 12"><rect width="16" height="6" fill="#0057b7"/><rect y="6" width="16" height="6" fill="#ffd700"/></svg>',
- en:'<svg class="inline-block w-4 h-3 rounded-[2px] shrink-0" viewBox="0 0 16 12"><rect width="16" height="12" fill="#012169"/><path d="M0 0l16 12M16 0L0 12" stroke="#fff" stroke-width="2.2"/><path d="M0 0l16 12M16 0L0 12" stroke="#c8102e" stroke-width="1.2"/><path d="M8 0v12M0 6h16" stroke="#fff" stroke-width="3.6"/><path d="M8 0v12M0 6h16" stroke="#c8102e" stroke-width="2"/></svg>',
- ru:'<svg class="inline-block w-4 h-3 rounded-[2px] shrink-0" viewBox="0 0 16 12"><rect width="16" height="4" fill="#fff"/><rect y="4" width="16" height="4" fill="#0039a6"/><rect y="8" width="16" height="4" fill="#d52b1e"/></svg>'
-};
-const LANGS={uk:[FLAG.uk,"Українська"],en:[FLAG.en,"English"],ru:[FLAG.ru,"Русский"]};
-
+const LANGS={uk:["🇺🇦","Українська"],en:["🇬🇧","English"],ru:["🇷🇺","Русский"]};
 let lang="uk";try{lang=localStorage.getItem("es_lang")||"uk"}catch(e){}
 if(!LANGS[lang])lang="uk";
 document.documentElement.lang=lang;
